@@ -59,6 +59,13 @@ describe("CopyButton", () => {
     expect(unhandled).not.toHaveBeenCalled();
   });
 
+  it("says that copying did not work when there is no clipboard at all (plain http)", async () => {
+    Object.defineProperty(navigator, "clipboard", { value: undefined, configurable: true });
+    await show(<CopyButton text="geheim" label="Link kopieren" />);
+    await click();
+    expect(status()?.textContent).toBe("Kopieren ging nicht. Markiere den Text und kopiere ihn selbst.");
+  });
+
   it("never says the copied text itself", async () => {
     withClipboard(async () => {});
     await show(<CopyButton text="sz_geheimer-schluessel" label="Zugangsschlüssel kopieren" />);
