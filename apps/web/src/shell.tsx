@@ -67,34 +67,51 @@ const NavLink = ({
   </Link>
 );
 
-/** Who is signed in, and the way out; on this computer there is nobody to sign out. */
-const AccountBox = () => {
+const Avatar = ({ name }: { name: string }) => (
+  <span
+    aria-hidden
+    className="flex size-7 shrink-0 items-center justify-center rounded-full bg-[var(--muted)] text-xs font-semibold"
+  >
+    {initialsOf(name)}
+  </span>
+);
+
+/** The name and below it the email address (or where the files are), cut off where too long. */
+const Identity = ({ local }: { local: boolean }) => {
   const user = useUser();
-  const local = useFiles().info.mode === "local";
+  return (
+    <span className="flex min-w-0 flex-col">
+      <span className="truncate text-sm font-medium" data-testid="user-name">
+        {user.name}
+      </span>
+      <span className="truncate text-xs text-[var(--muted-foreground)]">
+        {import.meta.env.MODE === "demo" ? m.shell_demo() : local ? m.shell_this_computer() : user.email}
+      </span>
+    </span>
+  );
+};
+
+/** Ends the session, drops what the last person had loaded and goes to the sign-in page. */
+const useSignOut = () => {
   const account = useAccount();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
-  const signOut = async () => {
+  return async () => {
     await account.signOut();
     queryClient.clear();
     await navigate({ to: "/login" });
   };
+};
+
+/** Who is signed in, and the way out; on this computer there is nobody to sign out. */
+const AccountBox = () => {
+  const user = useUser();
+  const local = useFiles().info.mode === "local";
+  const signOut = useSignOut();
   return (
     <div className="hidden items-center gap-2 border-t border-[var(--border)] px-1.5 pt-3 md:flex">
-      <span
-        aria-hidden
-        className="flex size-7 shrink-0 items-center justify-center rounded-full bg-[var(--muted)] text-xs font-semibold"
-      >
-        {initialsOf(user.name)}
-      </span>
-      <span className="flex min-w-0 flex-col">
-        <span className="truncate text-sm font-medium" data-testid="user-name">
-          {user.name}
-        </span>
-        <span className="truncate text-xs text-[var(--muted-foreground)]">
-          {import.meta.env.MODE === "demo" ? m.shell_demo() : local ? m.shell_this_computer() : user.email}
-        </span>
-      </span>
+      <Avatar name={user.name} />
+      <Identity local={local} />
       {inDesktopApp() && <DesktopMenu local={local} />}
       {!local && (
         <Button
@@ -107,6 +124,26 @@ const AccountBox = () => {
           <LogOut size={16} />
         </Button>
       )}
+    </div>
+  );
+};
+
+/** The same on a phone, where the side menu is a bar: the way out hides behind the person's initials. */
+const AccountMenu = () => {
+  const user = useUser();
+  const signOut = useSignOut();
+  return (
+    <div className="ml-auto md:hidden">
+      <MenuButton
+        label={m.shell_account()}
+        variant="ghost"
+        touch
+        align="right"
+        header={<Identity local={false} />}
+        groups={[[{ label: m.shell_sign_out(), icon: <LogOut size={16} />, onSelect: () => void signOut() }]]}
+      >
+        <Avatar name={user.name} />
+      </MenuButton>
     </div>
   );
 };
@@ -125,16 +162,19 @@ export const Shell = () => {
     <div className="flex h-full min-w-0 flex-col md:flex-row">
       <aside className="flex min-w-0 shrink-0 flex-col gap-4 border-b border-[var(--border)] p-3 md:w-60 md:border-r md:border-b-0">
         {!embedded && (
-          <Link to="/" className="flex items-center gap-2 px-1.5 text-[var(--foreground)] no-underline">
-            <span className="flex size-7 items-center justify-center rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)]">
-              <PenLine size={16} />
-            </span>
-            {/* i18n-ignore: the product name */}
-            <span className="text-[15px] font-semibold tracking-tight">Schreibzeug</span>
-            <span className="text-xs text-[var(--muted-foreground)]" data-testid="app-version">
-              {`v${import.meta.env.APP_VERSION}`}
-            </span>
-          </Link>
+          <div className="flex items-center">
+            <Link to="/" className="flex items-center gap-2 px-1.5 text-[var(--foreground)] no-underline">
+              <span className="flex size-7 items-center justify-center rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)]">
+                <PenLine size={16} />
+              </span>
+              {/* i18n-ignore: the product name */}
+              <span className="text-[15px] font-semibold tracking-tight">Schreibzeug</span>
+              <span className="text-xs text-[var(--muted-foreground)]" data-testid="app-version">
+                {`v${import.meta.env.APP_VERSION}`}
+              </span>
+            </Link>
+            {!local && <AccountMenu />}
+          </div>
         )}
         {/* On a phone the areas are one row that scrolls sideways, not a page wider than the screen. */}
         <nav

@@ -279,7 +279,9 @@ shared, [Links](#links)), `/reset/:token` (a link to reset a password,
 [PDFs](pdf.md#signatures-from-others)) sits under a route that first reads the session and sends
 everyone without a session to `/login?redirect=…` (`src/router.tsx`). A `401`
 on a later request does the same. The editor opens documents as the signed-in user;
-the navigation shows the name and the way out.
+the navigation shows the name and the way out. On a phone, where the side menu is a bar, they sit
+behind a button with the person's initials at the right end of the top row (`AccountMenu` in `src/shell.tsx`); it is
+not there in Kontext's frame or when working on this computer, where nobody signs in.
 
 ## Tests { #tests }
 
@@ -297,7 +299,7 @@ migration 0010; `e2e/admin.spec.ts` locks, unlocks, passes on the role and reset
 through a link in the app. The server tests
 register an account in their harness. In the E2E run (`SCHREIBZEUG_OPEN_SIGNUP=true`)
 each test registers its own account through the API (`e2e/app.ts`); `e2e/accounts.spec.ts` goes through the
-form, signs out and back in, checks that someone else's folder is not
+form, signs out and back in (on a phone, with a 360 px screen, by tapping and with the keyboard), checks that someone else's folder is not
 found, and changes the password in the settings while a second device is signed out. `apps/server/test/shares.test.ts` covers the roles, shares on folders, the
 revoking of a share, the trash and the marking of an unconfirmed address;
 `apps/server/test/edge.test.ts` the size limits for bodies, the address the sign-in rate limit
