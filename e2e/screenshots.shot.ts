@@ -169,7 +169,7 @@ test.beforeEach(async ({ page }, testInfo) => {
     await route.fulfill({ response, json });
   });
   // The sign-in, the invitation and the signing page are what someone without a session sees.
-  if (["login", "invitation", "signing"].includes(testInfo.title)) return;
+  if (["login", "invitation", "signing", "signing phone"].includes(testInfo.title)) return;
   const { email, password } = ACCOUNT;
   expect((await page.request.post("/api/auth/sign-in/email", { data: { email, password } })).ok()).toBe(true);
 });
@@ -255,6 +255,22 @@ for (const scheme of schemes) {
       // As in the editor: the engine draws its pages after "ready".
       await page.waitForTimeout(2_000);
       await shoot(page, "signing", scheme);
+    });
+
+    test("signing phone", async ({ page }) => {
+      // The same page on a phone: the PDF fills the area under the side panel (issue #193).
+      await page.setViewportSize({ width: 390, height: 844 });
+      await fixAppTime(page, NOW);
+      await page.goto(`/sign/${SIGN_TOKEN}`);
+      await expect(page.getByTestId("signing-document")).toHaveAttribute("data-status", "ready", {
+        timeout: 90_000,
+      });
+      // As in the editor: the engine draws its pages after "ready".
+      await page.waitForTimeout(2_000);
+      // Scrolled down to the PDF, which is what the signer reads.
+      await page.getByTestId("engine-frame").scrollIntoViewIfNeeded();
+      await page.waitForTimeout(500);
+      await shoot(page, "signing-phone", scheme);
     });
 
     test("editor", async ({ page }) => {
