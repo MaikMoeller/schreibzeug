@@ -376,9 +376,7 @@ for (const { width, height } of [
     await guest.waitForTimeout(2_000);
     const first = await frame.screenshot();
     await guest.getByRole("button", { name: "Seite 2 zeigen" }).click();
-    await expect
-      .poll(async () => (await frame.screenshot()).equals(first), { timeout: 15_000 })
-      .toBe(false);
+    await expect.poll(async () => (await frame.screenshot()).equals(first), { timeout: 15_000 }).toBe(false);
     await context.close();
   });
 }
