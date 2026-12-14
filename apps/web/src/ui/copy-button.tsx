@@ -55,7 +55,7 @@ export const CopyButton = ({
         role="status"
         className={
           announcement?.failed
-            ? "absolute top-full right-0 z-10 mt-1 w-56 rounded-md border border-[var(--border)] bg-[var(--background)] p-2 text-xs text-red-600 shadow-md dark:text-red-400"
+            ? "pointer-events-none absolute top-full right-0 z-10 mt-1 w-56 rounded-md border border-[var(--border)] bg-[var(--background)] p-2 text-xs text-red-600 shadow-md dark:text-red-400"
             : "sr-only"
         }
       >
