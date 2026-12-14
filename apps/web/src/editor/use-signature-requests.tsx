@@ -116,13 +116,6 @@ export const useSignatureRequests = ({
         onDownload={(request) => download.mutate(request)}
         downloading={download.isPending ? (download.variables?.id ?? null) : null}
         onNotice={setNotice}
-        onCopied={(signer, copied) =>
-          setNotice(
-            copied
-              ? m.signature_request_list_copied({ name: signer })
-              : m.signature_request_list_copy_failed(),
-          )
-        }
         onClose={() => {
           setOpened(false);
           setPrepared(null);

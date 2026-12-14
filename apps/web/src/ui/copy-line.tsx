@@ -1,26 +1,6 @@
-import { Check, Copy } from "lucide-react";
-import { type Ref, useState } from "react";
+import type { Ref } from "react";
 import { m } from "../paraglide/messages";
-import { Button, TOUCH_SIZE } from "./button";
-
-/** Copies a text, and says so for a moment. */
-const CopyButton = ({ text, label }: { text: string; label: string }) => {
-  const [copied, setCopied] = useState(false);
-  return (
-    <Button
-      variant="ghost"
-      className={TOUCH_SIZE}
-      aria-label={label}
-      onClick={async () => {
-        await navigator.clipboard.writeText(text);
-        setCopied(true);
-        setTimeout(() => setCopied(false), 1500);
-      }}
-    >
-      {copied ? <Check size={15} /> : <Copy size={15} />}
-    </Button>
-  );
-};
+import { CopyButton } from "./copy-button";
 
 /** A line to copy: a token, the command that connects Claude Code, a link to reset a password. */
 export const CopyLine = ({

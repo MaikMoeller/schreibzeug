@@ -1,6 +1,6 @@
-import { type FileNode, INVITE_DAYS, type ShareRole } from "@schreibzeug/files-api";
+import { type FileNode, INVITE_DAYS, type Invite, type ShareRole } from "@schreibzeug/files-api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, Copy, Link2, X } from "lucide-react";
+import { Link2, X } from "lucide-react";
 import { useState } from "react";
 import { messageOf } from "../api/client";
 import { useFiles } from "../api/context";
@@ -8,6 +8,7 @@ import { fileKeys } from "../api/files";
 import { formatDay } from "../lib/format";
 import { m } from "../paraglide/messages";
 import { Button } from "../ui/button";
+import { CopyButton } from "../ui/copy-button";
 import { Select } from "../ui/select";
 import { RoleSelect } from "./role-select";
 
@@ -20,43 +21,12 @@ const ROLE_TEXT: Record<ShareRole, () => string> = {
   view: m.invite_links_role_view,
 };
 
+/** What tells links apart for the eye and for a screenreader: the right and until when it holds. */
+const summaryOf = (link: Invite): string =>
+  m.invite_links_summary({ role: ROLE_TEXT[link.role](), date: formatDay(link.expiresAt) });
+
 /** Where a link leads: the invitation page of this web app (router.tsx /invite/$token). */
 export const inviteUrl = (token: string): string => `${window.location.origin}/invite/${token}`;
-
-/**
- * Copies the link, and says so for a moment. Without a secure context (plain http) the clipboard
- * refuses: `onCopied(false)` then, so the caller can say to copy it by hand.
- */
-export const CopyButton = ({
-  url,
-  label = m.invite_links_copy(),
-  onCopied,
-}: {
-  url: string;
-  label?: string;
-  onCopied?: (copied: boolean) => void;
-}) => {
-  const [copied, setCopied] = useState(false);
-  return (
-    <Button
-      variant="ghost"
-      aria-label={label}
-      onClick={async () => {
-        try {
-          await navigator.clipboard.writeText(url);
-        } catch {
-          onCopied?.(false);
-          return;
-        }
-        onCopied?.(true);
-        setCopied(true);
-        setTimeout(() => setCopied(false), 1500);
-      }}
-    >
-      {copied ? <Check size={15} /> : <Copy size={15} />}
-    </Button>
-  );
-};
 
 /**
  * Links that share the node with whoever opens them: they sign in or create an account, even when
@@ -115,7 +85,7 @@ export const InviteLinks = ({ node }: { node: FileNode }) => {
       )}
       {links.data && links.data.length > 0 && (
         <ul aria-label={m.invite_links_active()} className="m-0 flex list-none flex-col gap-1 p-0">
-          {links.data.map((link) => (
+          {links.data.map((link, index) => (
             <li key={link.token} data-invite={link.token} className="flex items-center gap-2">
               <span className="flex min-w-0 flex-1 flex-col">
                 <input
@@ -125,11 +95,13 @@ export const InviteLinks = ({ node }: { node: FileNode }) => {
                   onFocus={(event) => event.currentTarget.select()}
                   className="h-8 min-w-0 rounded-md border border-[var(--border)] bg-[var(--muted)] px-2 font-mono text-xs outline-none"
                 />
-                <span className="text-xs text-[var(--muted-foreground)]">
-                  {m.invite_links_summary({ role: ROLE_TEXT[link.role](), date: formatDay(link.expiresAt) })}
-                </span>
+                <span className="text-xs text-[var(--muted-foreground)]">{summaryOf(link)}</span>
               </span>
-              <CopyButton url={inviteUrl(link.token)} />
+              <CopyButton
+                text={inviteUrl(link.token)}
+                label={m.invite_links_copy({ number: String(index + 1), summary: summaryOf(link) })}
+                copiedText={m.invite_links_copied({ number: String(index + 1) })}
+              />
               <Button
                 variant="ghost"
                 aria-label={m.invite_links_delete()}

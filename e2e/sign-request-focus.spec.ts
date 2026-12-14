@@ -1,7 +1,7 @@
 import { join } from "node:path";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
-import { collectErrors, openDocument, openOwnFolder, upload } from "./app";
+import { collectErrors, denyClipboard, openDocument, openOwnFolder, upload } from "./app";
 import { openRequests } from "./signing";
 
 /**
@@ -99,9 +99,24 @@ test("keeps sending in view, names what a copy button copies, and keeps a link w
   expect(Math.abs((first ?? 0) - (second ?? 0))).toBeGreaterThan(10);
   await dialog.getByRole("button", { name: "Unterschriften anfordern" }).click();
 
-  const status = dialog.getByTestId("signature-request-notice");
-  await dialog.getByRole("button", { name: "Link für Clara Diehl kopieren" }).click();
-  await expect(status).toHaveText("Link für Clara Diehl kopiert.");
+  // Der Knopf sagt das Kopieren selbst an, in einer Live-Region neben sich; die des Dialogs bleibt still.
+  const copyButton = dialog.getByRole("button", { name: "Link für Clara Diehl kopieren" });
+  await copyButton.click();
+  await expect(dialog.getByRole("status").filter({ hasText: "Link für Clara Diehl kopiert." })).toHaveCount(
+    1,
+  );
+  await expect(dialog.getByTestId("signature-request-notice")).not.toContainText("kopiert");
+  await expect(copyButton).toBeFocused();
+  // Verweigert die Zwischenablage das Schreiben, steht der Fehler da, ohne unbehandelte Ablehnung.
+  await denyClipboard(page);
+  await copyButton.click();
+  await expect(
+    dialog
+      .getByRole("status")
+      .filter({ hasText: "Kopieren ging nicht. Markiere den Text und kopiere ihn selbst." }),
+  ).toHaveCount(1);
+  await expect(copyButton).toBeFocused();
+  expect(errors).toEqual([]);
   await dialog.getByRole("button", { name: "Vorgang abbrechen …" }).click();
   expect(await violations(page), "list with a request and the question").toEqual([]);
   await dialog.getByRole("button", { name: "Nein" }).click();
