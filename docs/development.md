@@ -176,7 +176,7 @@ every new release of what Schreibzeug builds on and lists what is open in the
 | Mustang CLI | the validator of the `einvoice` job in `ci.yml`; Renovate cannot update its SHA-256 (see below) |
 
 The `einvoice` job checks `mustang.jar` against a fixed SHA-256 before it runs it, like the KoSIT archives. Maven
-Central publishes only a `.sha1`, so Renovate cannot update the value. In the Renovate pull request, download the new
+Central publishes no SHA-256 (only `.md5` and `.sha1`), so Renovate cannot update the value. In the Renovate pull request, download the new
 JAR, check its `sha1sum` against the `.sha1` file next to it on Maven Central, and put its `sha256sum` in the
 "Mustang-CLI" step of `ci.yml`. The job fails until then; that is the point of the check.
 
