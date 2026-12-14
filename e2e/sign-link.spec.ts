@@ -332,3 +332,78 @@ test("while the signature is on its way, a second click does not send it again",
   await expect(guest.getByRole("heading", { level: 1 })).toHaveText("Unterschrieben");
   expect(sent).toBe(1);
 });
+
+/**
+ * Die Seite des PDFs am Handy: Das iframe der Engine füllt den Bereich fürs PDF, statt bei der
+ * Standardhöhe von 150 px zu bleiben (Issue #193). Erwartet wird aus dem Viewport, nicht aus dem Code:
+ * Der Bereich ist unter `md` mindestens 85 % der kleinen Viewport-Höhe hoch.
+ */
+for (const { width, height } of [
+  { width: 360, height: 640 },
+  { width: 390, height: 844 },
+]) {
+  test(`the PDF fills its area on a ${width}×${height} phone and its page can be turned`, async ({
+    page,
+    browser,
+    baseURL,
+  }, testInfo) => {
+    const request = await requestSignatures(page, testInfo);
+    const context = await browser.newContext({
+      ...(baseURL ? { baseURL } : {}),
+      locale: "de-DE",
+      viewport: { width, height },
+      isMobile: true,
+      hasTouch: true,
+    });
+    const guest = await context.newPage();
+    await guest.goto(`/sign/${request.signers[0]?.token}`);
+    await expect(guest.getByTestId("signing-document")).toHaveAttribute("data-status", "ready", {
+      timeout: 90_000,
+    });
+
+    const frame = guest.getByTestId("engine-frame");
+    const area = frame.locator("..");
+    const frameBox = await frame.boundingBox();
+    const areaBox = await area.boundingBox();
+    if (!frameBox || !areaBox) throw new Error("The PDF area is not visible.");
+    // Der Bereich ist nicht der Streifen der Standardhöhe, sondern ein großer Teil des Bildschirms ...
+    expect(areaBox.height).toBeGreaterThanOrEqual(Math.floor(height * 0.85) - 1);
+    // ... und das iframe füllt ihn (höchstens 1 px Rundung).
+    expect(frameBox.height).toBeGreaterThanOrEqual(areaBox.height - 1);
+
+    // Lesen und blättern: „Seite 2 zeigen“ ändert, was im iframe zu sehen ist.
+    await frame.scrollIntoViewIfNeeded();
+    await guest.waitForTimeout(2_000);
+    const first = await frame.screenshot();
+    await guest.getByRole("button", { name: "Seite 2 zeigen" }).click();
+    await expect
+      .poll(async () => (await frame.screenshot()).equals(first), { timeout: 15_000 })
+      .toBe(false);
+    await context.close();
+  });
+}
+
+test("on a desktop the PDF keeps the full height next to the side panel", async ({
+  page,
+  browser,
+  baseURL,
+}, testInfo) => {
+  const request = await requestSignatures(page, testInfo);
+  const context = await browser.newContext({
+    ...(baseURL ? { baseURL } : {}),
+    locale: "de-DE",
+    viewport: { width: 1280, height: 800 },
+  });
+  const guest = await context.newPage();
+  await guest.goto(`/sign/${request.signers[0]?.token}`);
+  await expect(guest.getByTestId("signing-document")).toHaveAttribute("data-status", "ready", {
+    timeout: 90_000,
+  });
+  const frameBox = await guest.getByTestId("engine-frame").boundingBox();
+  const asideBox = await guest.locator("aside").boundingBox();
+  if (!frameBox || !asideBox) throw new Error("The page is not visible.");
+  // Neben der Seitenleiste, über die ganze Höhe des Fensters.
+  expect(frameBox.x).toBeGreaterThanOrEqual(asideBox.x + asideBox.width - 1);
+  expect(frameBox.height).toBeGreaterThanOrEqual(800 - 1);
+  await context.close();
+});
