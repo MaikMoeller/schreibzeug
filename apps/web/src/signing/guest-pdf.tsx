@@ -34,7 +34,8 @@ const GuestPdfFrame = ({ name, bytes, onReady }: Omit<GuestPdfProps, "signerName
   useEffect(() => onReady(editor), [editor, onReady]);
   const status = failure ? "failed" : editor ? "ready" : "loading";
   return (
-    <div className="flex min-h-[85svh] flex-1 flex-col md:min-h-0">
+    // Am Handy hat `main` keine feste Höhe; ohne eigene greift `height: 100%` des Frames nicht (150 px, #193).
+    <div className="flex h-[85svh] shrink-0 flex-col md:h-auto md:min-h-0 md:flex-1 md:shrink">
       <p
         data-testid="signing-document"
         data-status={status}
