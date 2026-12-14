@@ -27,8 +27,8 @@ test("every invite link has a copy button of its own, which says that it copied 
   await create.click();
   await expect(dialog.locator("li[data-invite]")).toHaveCount(2);
 
-  const first = dialog.getByRole("button", { name: /^Link 1 kopieren \(Darf ansehen · gilt bis / });
-  const second = dialog.getByRole("button", { name: /^Link 2 kopieren \(Darf ansehen · gilt bis / });
+  const first = dialog.getByRole("button", { name: /^Link 1 kopieren \(Ansehen · gilt bis / });
+  const second = dialog.getByRole("button", { name: /^Link 2 kopieren \(Ansehen · gilt bis / });
   await expect(first).toHaveCount(1);
   await expect(second).toHaveCount(1);
 
