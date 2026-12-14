@@ -223,3 +223,12 @@ test.describe("on a phone", () => {
     await expect(page.getByRole("menuitem", { name: "Abmelden" })).toBeInViewport({ ratio: 1 });
   });
 });
+
+test("keeps the side menu's sign-out on a desktop and leaves the phone's account button hidden", async ({
+  page,
+}, testInfo) => {
+  await signUp(page, credentialsFor(testInfo));
+  await page.goto("/");
+  await expect(page.getByRole("button", { name: "Abmelden" })).toBeVisible();
+  await expect(page.locator('button[aria-label="Konto"]')).toBeHidden();
+});
