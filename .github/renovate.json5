@@ -136,7 +136,7 @@
       matchPackageNames: ["org.mustangproject:Mustang-CLI"],
       sourceUrl: "https://github.com/ZUGFeRD/mustangproject",
       prBodyNotes: [
-        "Renovate cannot update the SHA-256 of `mustang.jar` in `ci.yml` (job einvoice): put the new one in the step on this branch (docs/development.md, Renovate). A new Mustang may bring new EN 16931 / XRechnung rules: if the einvoice job turns red, the invoice from packages/einvoice is what needs fixing, not the validator.",
+        "A new Mustang may bring new EN 16931 / XRechnung rules: if the einvoice job turns red, the invoice from packages/einvoice is what needs fixing, not the validator.",
       ],
       groupName: "Mustang-CLI",
       schedule: ["at any time"],
