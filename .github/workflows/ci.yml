@@ -286,7 +286,14 @@ jobs:
         env:
           # one version for folder and file name; Renovate updates it (.github/renovate.json5)
           MUSTANG_VERSION: 2.27.0
-        run: curl -fsSL -o mustang.jar "https://repo1.maven.org/maven2/org/mustangproject/Mustang-CLI/$MUSTANG_VERSION/Mustang-CLI-$MUSTANG_VERSION.jar"
+        # The SHA-256 belongs to MUSTANG_VERSION above. Maven Central publishes no .sha256, so the value
+        # comes from our own download, checked against the .sha1 next to the JAR on Maven Central. Update it
+        # in the same pull request whenever Renovate raises MUSTANG_VERSION.
+        run: |
+          curl -fsSL -o mustang.jar "https://repo1.maven.org/maven2/org/mustangproject/Mustang-CLI/$MUSTANG_VERSION/Mustang-CLI-$MUSTANG_VERSION.jar"
+          sha256sum -c <<'EOF'
+          b1e6b4acc5ff0ea9458d3c57f21291f2614560a10e9ac9bb47df826b5b7641b0  mustang.jar
+          EOF
       - name: KoSIT validator
         run: |
           curl -fsSL -o validator.zip https://github.com/itplr-kosit/validator/releases/download/v1.5.0/validator-1.5.0-distribution.zip

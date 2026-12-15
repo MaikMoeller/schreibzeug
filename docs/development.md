@@ -173,7 +173,12 @@ every new release of what Schreibzeug builds on and lists what is open in the
 | Tauri | the Tauri 3 alphas of `apps/desktop` (crates and npm packages together); `scripts/tauri.ts` aborts if the CLI patch no longer fits ([Patched Tauri CLI](desktop.md#patched-tauri-cli)) |
 | Bun | the Bun images in `docker/Dockerfile`, `BUN_VERSION` in the workflows and `@types/bun` |
 | Caddy | the reverse proxy in `deploy/compose.yaml` |
-| Mustang CLI | the validator of the `einvoice` job in `ci.yml` |
+| Mustang CLI | the validator of the `einvoice` job in `ci.yml`; Renovate cannot update its SHA-256 (see below) |
+
+The `einvoice` job checks `mustang.jar` against a fixed SHA-256 before it runs it, like the KoSIT archives. Maven
+Central publishes no SHA-256 (only `.md5` and `.sha1`), so Renovate cannot update the value. In the Renovate pull request, download the new
+JAR, check its `sha1sum` against the `.sha1` file next to it on Maven Central, and put its `sha256sum` in the
+"Mustang-CLI" step of `ci.yml`. The job fails until then; that is the point of the check.
 
 Everything else (the remaining packages, the actions, the images) comes with the shared settings of
 [firsttris/workflows](https://github.com/firsttris/workflows#renovate-in-every-project): minor and
