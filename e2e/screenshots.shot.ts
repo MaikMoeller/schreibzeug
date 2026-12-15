@@ -257,6 +257,23 @@ for (const scheme of schemes) {
       await shoot(page, "signing", scheme);
     });
 
+    test("signing-phone", async ({ page }) => {
+      // #193: The same page on a phone; the whole page, so the PDF below the text shows at its height.
+      await page.setViewportSize({ width: 390, height: 844 });
+      await fixAppTime(page, NOW);
+      await page.goto(`/sign/${SIGN_TOKEN}`);
+      await expect(page.getByTestId("signing-document")).toHaveAttribute("data-status", "ready", {
+        timeout: 90_000,
+      });
+      await page.waitForTimeout(2_000);
+      await page.screenshot({
+        path: out(`signing-phone-${scheme}`),
+        fullPage: true,
+        animations: "disabled",
+        caret: "hide",
+      });
+    });
+
     test("editor", async ({ page }) => {
       const errors = collectErrors(page);
       await page.goto("/");

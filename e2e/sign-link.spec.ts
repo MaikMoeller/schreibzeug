@@ -239,6 +239,62 @@ test("on a small phone the PDF keeps most of the screen, below what the person r
   await expect.poll(() => guest.evaluate(() => window.scrollY)).toBeGreaterThan(200);
 });
 
+// #193: Ohne feste Höhe der Seite griff `height: 100%` des Frames am Handy nicht, er blieb bei 150 px.
+for (const viewport of [
+  { width: 360, height: 640 },
+  { width: 390, height: 844 },
+]) {
+  test(`on a ${viewport.width}×${viewport.height} phone the engine frame fills the area of the PDF`, async ({
+    page,
+    browser,
+    baseURL,
+  }, testInfo) => {
+    const request = await requestSignatures(page, testInfo);
+    const context = await browser.newContext({ ...(baseURL ? { baseURL } : {}), locale: "de-DE", viewport });
+    const guest = await context.newPage();
+    await guest.goto(`/sign/${request.signers[0]?.token}`);
+    await expect(guest.getByTestId("signing-document")).toHaveAttribute("data-status", "ready", {
+      timeout: 90_000,
+    });
+    const frame = guest.getByTestId("engine-frame");
+    const area = await frame.locator("..").boundingBox();
+    const shown = await frame.boundingBox();
+    expect(area?.height ?? 0).toBeGreaterThanOrEqual(0.8 * viewport.height);
+    expect(shown?.height ?? 0).toBeGreaterThanOrEqual(area?.height ?? Number.POSITIVE_INFINITY);
+    // Lesen und blättern: „Seite 2“ bringt das PDF ins Bild, und der Frame liegt dann im Fenster.
+    await guest.getByRole("button", { name: "Seite 2 zeigen" }).click();
+    await expect.poll(() => guest.evaluate(() => window.scrollY)).toBeGreaterThan(200);
+    await expect
+      .poll(async () => {
+        const box = await frame.boundingBox();
+        return box ? Math.min(box.y + box.height, viewport.height) - Math.max(box.y, 0) : 0;
+      })
+      .toBeGreaterThanOrEqual(0.5 * viewport.height);
+  });
+}
+
+test("on a desktop the engine frame keeps the height of the page, beside the panel", async ({
+  page,
+  browser,
+  baseURL,
+}, testInfo) => {
+  const request = await requestSignatures(page, testInfo);
+  const context = await browser.newContext({
+    ...(baseURL ? { baseURL } : {}),
+    locale: "de-DE",
+    viewport: { width: 1280, height: 800 },
+  });
+  const guest = await context.newPage();
+  await guest.goto(`/sign/${request.signers[0]?.token}`);
+  await expect(guest.getByTestId("signing-document")).toHaveAttribute("data-status", "ready", {
+    timeout: 90_000,
+  });
+  const frame = await guest.getByTestId("engine-frame").boundingBox();
+  const main = await guest.getByRole("main").boundingBox();
+  expect(main?.height ?? 0).toBeCloseTo(800, 0);
+  expect(frame?.height ?? 0).toBeCloseTo(main?.height ?? 0, 0);
+});
+
 test("on a small phone the signature keeps its shape, and the button its label", async ({
   page,
   browser,
