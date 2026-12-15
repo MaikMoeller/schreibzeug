@@ -129,6 +129,8 @@ export type MenuButtonProps = Omit<ButtonProps, "onClick" | "children"> & {
   up?: boolean;
   /** A finger's size on a phone (`TOUCH_SIZE`), with the menu under the taller button. */
   touch?: boolean;
+  /** Something to read above the entries, such as who is signed in; no entry, no focus. */
+  header?: ReactNode;
 };
 
 /** Keys that open a menu button's menu at its first entry (WAI-ARIA APG, menu button). */
@@ -165,6 +167,7 @@ export const MenuButton = ({
   align = "left",
   up = false,
   touch = false,
+  header,
   className = "",
   ...button
 }: MenuButtonProps) => {
@@ -206,6 +209,7 @@ export const MenuButton = ({
       </Button>
       {open && (
         <div ref={panel} data-panel className={`${popoverPanel} ${position}`}>
+          {header && <div className="mb-1 max-w-64 border-b border-[var(--border)] px-2 pb-2">{header}</div>}
           <MenuList label={label} groups={groups} onDone={done} focusFirst={byKeys} />
         </div>
       )}
