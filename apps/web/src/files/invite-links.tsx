@@ -86,7 +86,7 @@ export const InviteLinks = ({ node }: { node: FileNode }) => {
       {links.data && links.data.length > 0 && (
         <ul aria-label={m.invite_links_active()} className="m-0 flex list-none flex-col gap-1 p-0">
           {links.data.map((link, index) => (
-            <li key={link.token} data-invite={link.token} className="flex items-center gap-2">
+            <li key={link.token} data-invite={link.token} className="flex flex-wrap items-center gap-2">
               <span className="flex min-w-0 flex-1 flex-col">
                 <input
                   readOnly

@@ -198,7 +198,8 @@ who waits), the PDF as signed so far to download, “Cancel request” (it asks 
 done a link to the signed PDF. With a keyboard the focus stays in the dialog at every step (the
 first name when the form opens, “New request” when it closes, “No” when cancelling asks, the person
 moved with the arrows), and a live region above list and form says what happened: created,
-cancelled, a link copied, a person moved.
+cancelled, a person moved. A copy button says by itself that the link was copied, or that copying failed and
+the link is to be selected by hand.
 
 ![The dialog “Request signatures” in the PDF editor: a request with its state and the link for the person to copy](screenshots/signature-request-light.png#only-light){ width="1280" height="800" loading="lazy" }
 ![The dialog “Request signatures” in the PDF editor: a request with its state and the link for the person to copy](screenshots/signature-request-dark.png#only-dark){ width="1280" height="800" loading="lazy" }

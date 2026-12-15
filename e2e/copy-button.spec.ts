@@ -71,3 +71,34 @@ test("the token and the command say that they were copied, or that copying faile
   await expect(copyCommand).toBeFocused();
   expect(errors).toEqual([]);
 });
+
+test("the failure of one copy button leaves the next one in sight", async ({ page }, testInfo) => {
+  // WCAG 2.4.11 (Focus Not Obscured): the button the focus goes to must not lie under the message.
+  const folder = await openOwnFolder(page, testInfo);
+  await page.getByRole("link", { name: "Meine Dateien" }).first().click();
+  await page.getByRole("button", { name: `${folder} teilen` }).click();
+  const dialog = page.getByRole("dialog");
+  const create = dialog.getByRole("button", { name: "Link erstellen" });
+  await create.click();
+  await expect(dialog.locator("li[data-invite]")).toHaveCount(1);
+  await create.click();
+  await expect(dialog.locator("li[data-invite]")).toHaveCount(2);
+
+  await denyClipboard(page);
+  await dialog.getByRole("button", { name: /^Link 1 kopieren/ }).click();
+  await expect(dialog.locator("span[role=status]").filter({ hasText: FAILED })).toBeVisible();
+  const second = dialog.getByRole("button", { name: /^Link 2 kopieren/ });
+  await second.focus();
+  const hidden = await second.evaluate((button) => {
+    const own = button.getBoundingClientRect();
+    return [...document.querySelectorAll<HTMLElement>("span[role=status]")]
+      .filter((region) => region.textContent && getComputedStyle(region).position === "absolute")
+      .some((region) => {
+        const box = region.getBoundingClientRect();
+        return (
+          box.left <= own.left && box.right >= own.right && box.top <= own.top && box.bottom >= own.bottom
+        );
+      });
+  });
+  expect(hidden, "the focused copy button of link 2 lies wholly under the failure of link 1").toBe(false);
+});

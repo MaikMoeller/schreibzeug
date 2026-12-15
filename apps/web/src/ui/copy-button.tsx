@@ -46,22 +46,22 @@ export const CopyButton = ({
     if (written) setTimeout(() => setChecked(false), SHOWN_MS);
   };
   return (
-    <span className="relative inline-flex">
+    <>
       <Button variant="ghost" className={TOUCH_SIZE} aria-label={label} onClick={() => void copy()}>
         {checked ? <Check size={15} /> : <Copy size={15} />}
       </Button>
-      {/* The failure is shown to everyone, over the page and out of the row, so it takes no room from a link; “copied” is already told by the check mark. */}
+      {/* The failure is shown to everyone, on a line of its own under the row (the row wraps), so
+          it hides no other button the focus can go to (WCAG 2.4.11); “copied” is already told by
+          the check mark. */}
       <span
         role="status"
         className={
-          announcement?.failed
-            ? "pointer-events-none absolute top-full right-0 z-10 mt-1 w-56 rounded-md border border-[var(--border)] bg-[var(--background)] p-2 text-xs text-red-600 shadow-md dark:text-red-400"
-            : "sr-only"
+          announcement?.failed ? "order-last w-full text-xs text-red-600 dark:text-red-400" : "sr-only"
         }
       >
         {/* A new element for every message, so the same text twice is heard twice. */}
         {announcement && <span key={announcement.id}>{announcement.text}</span>}
       </span>
-    </span>
+    </>
   );
 };

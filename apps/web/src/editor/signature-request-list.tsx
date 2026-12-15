@@ -274,7 +274,7 @@ const SignerItem = ({
           Zeile um, rückt die ganze Gruppe nach unten, nicht nur ein Teil (Tablet-Breite). */}
       {pending && (
         <span className="flex min-w-0 flex-col gap-1 sm:ml-auto sm:flex-row sm:flex-wrap sm:items-center sm:justify-end">
-          <span className="flex min-w-0 items-center gap-1">
+          <span className="flex min-w-0 flex-wrap items-center gap-1">
             <input
               readOnly
               value={signUrl(signer.token)}

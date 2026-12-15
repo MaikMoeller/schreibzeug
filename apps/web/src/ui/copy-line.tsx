@@ -13,7 +13,7 @@ export const CopyLine = ({
   /** Für den Fokus, wenn die Zeile gerade erschienen ist. */
   inputRef?: Ref<HTMLInputElement>;
 }) => (
-  <div className="flex items-center gap-2">
+  <div className="flex flex-wrap items-center gap-2">
     <input
       ref={inputRef}
       readOnly
