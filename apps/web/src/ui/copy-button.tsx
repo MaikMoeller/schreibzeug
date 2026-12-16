@@ -52,11 +52,14 @@ export const CopyButton = ({
       </Button>
       {/* The failure is shown to everyone, on a line of its own under the row (the row wraps), so
           it hides no other button the focus can go to (WCAG 2.4.11); “copied” is already told by
-          the check mark. */}
+          the check mark. `w-0 min-w-full`: as wide as the row, but its text does not widen a row
+          that is only as wide as link and button (the signature list), so nothing moves. */}
       <span
         role="status"
         className={
-          announcement?.failed ? "order-last w-full text-xs text-red-600 dark:text-red-400" : "sr-only"
+          announcement?.failed
+            ? "order-last w-0 min-w-full text-xs text-red-600 dark:text-red-400"
+            : "sr-only"
         }
       >
         {/* A new element for every message, so the same text twice is heard twice. */}
