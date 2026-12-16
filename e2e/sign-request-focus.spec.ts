@@ -108,6 +108,7 @@ test("keeps sending in view, names what a copy button copies, and keeps a link w
   await expect(dialog.getByTestId("signature-request-notice")).not.toContainText("kopiert");
   await expect(copyButton).toBeFocused();
   // Verweigert die Zwischenablage das Schreiben, steht der Fehler da, ohne unbehandelte Ablehnung.
+  const before = await copyButton.boundingBox();
   await denyClipboard(page);
   await copyButton.click();
   await expect(
@@ -116,6 +117,12 @@ test("keeps sending in view, names what a copy button copies, and keeps a link w
       .filter({ hasText: "Kopieren ging nicht. Markiere den Text und kopiere ihn selbst." }),
   ).toHaveCount(1);
   await expect(copyButton).toBeFocused();
+  // Der Fehler steht unter Link und Knopf; die Gruppe bleibt rechts, der Knopf unter Zeiger und Fokus.
+  const after = await copyButton.boundingBox();
+  expect(
+    Math.abs((after?.x ?? 0) - (before?.x ?? 0)),
+    "the copy button moved when copying failed",
+  ).toBeLessThan(8);
   expect(errors).toEqual([]);
   await dialog.getByRole("button", { name: "Vorgang abbrechen …" }).click();
   expect(await violations(page), "list with a request and the question").toEqual([]);
