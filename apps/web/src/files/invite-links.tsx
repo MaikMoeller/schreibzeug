@@ -7,7 +7,7 @@ import { useFiles } from "../api/context";
 import { fileKeys } from "../api/files";
 import { formatDay } from "../lib/format";
 import { m } from "../paraglide/messages";
-import { Button } from "../ui/button";
+import { Button, TOUCH_SIZE } from "../ui/button";
 import { CopyButton } from "../ui/copy-button";
 import { Select } from "../ui/select";
 import { RoleSelect } from "./role-select";
@@ -84,19 +84,22 @@ export const InviteLinks = ({ node }: { node: FileNode }) => {
         </p>
       )}
       {links.data && links.data.length > 0 && (
-        <ul aria-label={m.invite_links_active()} className="m-0 flex list-none flex-col gap-1 p-0">
+        <ul aria-label={m.invite_links_active()} className="m-0 flex list-none flex-col gap-2 p-0">
           {links.data.map((link, index) => (
-            <li key={link.token} data-invite={link.token} className="flex flex-wrap items-center gap-2">
-              <span className="flex min-w-0 flex-1 flex-col">
-                <input
-                  readOnly
-                  aria-label={m.invite_links_link()}
-                  value={inviteUrl(link.token)}
-                  onFocus={(event) => event.currentTarget.select()}
-                  className="h-8 min-w-0 rounded-md border border-[var(--border)] bg-[var(--muted)] px-2 font-mono text-xs outline-none"
-                />
-                <span className="text-xs text-[var(--muted-foreground)]">{summaryOf(link)}</span>
-              </span>
+            /* The link and its buttons on one line, so the buttons sit beside the link; the summary
+               below, and under it a failure to copy (order-last in CopyButton). */
+            <li
+              key={link.token}
+              data-invite={link.token}
+              className="flex flex-wrap items-center gap-x-2 gap-y-0.5"
+            >
+              <input
+                readOnly
+                aria-label={m.invite_links_link()}
+                value={inviteUrl(link.token)}
+                onFocus={(event) => event.currentTarget.select()}
+                className="h-8 max-sm:h-11 min-w-0 flex-1 rounded-md border border-[var(--border)] bg-[var(--muted)] px-2 font-mono text-xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--foreground)]"
+              />
               <CopyButton
                 text={inviteUrl(link.token)}
                 label={m.invite_links_copy({ number: String(index + 1), summary: summaryOf(link) })}
@@ -104,12 +107,14 @@ export const InviteLinks = ({ node }: { node: FileNode }) => {
               />
               <Button
                 variant="ghost"
+                className={TOUCH_SIZE}
                 aria-label={m.invite_links_delete()}
                 disabled={remove.isPending}
                 onClick={() => remove.mutate(link.token)}
               >
                 <X size={15} />
               </Button>
+              <span className="w-full text-xs text-[var(--muted-foreground)]">{summaryOf(link)}</span>
             </li>
           ))}
         </ul>
