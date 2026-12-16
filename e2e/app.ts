@@ -254,3 +254,15 @@ export const withoutSpellCheck = (page: Page) =>
       // The frames of the engine have no say here.
     }
   });
+
+/**
+ * The clipboard refuses to write, as it does over plain http or without the permission: the page
+ * must say so instead of failing silently. Only `writeText` is replaced, in the page that calls it.
+ */
+export const denyClipboard = (page: Page) =>
+  page.evaluate(() => {
+    Object.defineProperty(navigator.clipboard, "writeText", {
+      configurable: true,
+      value: () => Promise.reject(new DOMException("Write permission denied.", "NotAllowedError")),
+    });
+  });

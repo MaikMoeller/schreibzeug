@@ -35,7 +35,6 @@ export type RequestDialogProps = {
   cancelling: string | null;
   onDownload: (request: SignatureRequest) => void;
   downloading: string | null;
-  onCopied: (name: string, copied: boolean) => void;
   /** Eine Ansage für die Live-Region, etwa eine verschobene Person; null leert sie. */
   onNotice: (text: string | null) => void;
   onClose: () => void;
@@ -114,7 +113,6 @@ const Requests = ({
   onStart,
   onCancelRequest,
   onDownload,
-  onCopied,
   onClose,
   focusNew,
 }: RequestDialogProps & { focusNew: boolean }) => {
@@ -137,7 +135,6 @@ const Requests = ({
           downloading={downloading}
           onCancel={onCancelRequest}
           onDownload={onDownload}
-          onCopied={onCopied}
         />
       )}
       {failure && (

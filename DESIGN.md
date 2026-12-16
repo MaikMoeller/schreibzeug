@@ -84,7 +84,9 @@ Eigene schlanke Komponenten in `apps/web/src/ui/` ohne externe UI-Bibliothek, au
 - Kontrast nach WCAG AA in Hell und Dunkel.
 - Tastaturbedienung für Menüleiste, Kontextmenüs und Werkzeugleisten (Roving Tabindex); in Editoren mit
   Engine-Unterstützung gibt es im Hilfe-Menü den Screenreader-Schalter (`ScreenReaderSwitch`).
-- Kurze Rückmeldungen (z. B. Zwischenablage) über `useNotice` ohne Fokusverlust.
+- Kurze Rückmeldungen (z. B. Zwischenablage) über `useNotice` ohne Fokusverlust. Kopier-Knöpfe sind immer
+  `ui/copy-button.tsx`: ein Pflicht-Label, in Listen eines je Eintrag (sonst heißen alle gleich), und Erfolg wie
+  Fehler sagt die Live-Region des Knopfes an.
 
 ## Texte und Screenshots
 
