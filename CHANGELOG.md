@@ -91,10 +91,11 @@ installers: the [releases](https://github.com/Speicherstadt/schreibzeug/releases
 
 **Upgrading:**
 
-- Make a [backup](https://schreibzeug.app/installation.html#backups) first. On the first start the
-  database is brought up to date (migrations 0006 to 0010: tables for signature requests, the
-  author of each version, open editing sessions, admins) and never back: to return to 0.1.32,
-  restore the backup.
+- Make a backup first,
+  [with the server stopped](https://schreibzeug.app/installation.html#with-the-server-stopped):
+  0.1.32 has no backup script yet. On the first start the database is brought up to date
+  (migrations 0006 to 0010: tables for signature requests, the author of each version, open
+  editing sessions, admins) and never back: to return to 0.1.32, restore the backup.
 - The update makes the oldest account of the server admin. To have someone else as admin, that
   admin passes the role on in the settings.
 - With `deploy/`: after `git pull`, restart Caddy, so that it reads the new `Caddyfile`
