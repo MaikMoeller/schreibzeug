@@ -63,7 +63,8 @@ installers: the [releases](https://github.com/Speicherstadt/schreibzeug/releases
   ([installation](https://schreibzeug.app/installation.html#hardening)).
 - **Errors in the interface's language**: with the interface in English, the server's messages show
   in English too (a few, such as a name with a forbidden character, stay German), and a copy is
-  named "(Copy)". The API's errors now carry a `code`; `message` stays German.
+  named "(Copy)". The API's expected errors now carry a `code` (a request that fails validation
+  has only its message); `message` stays German.
 - **Shared editing survives a server restart**: the changes of an open session are written to the
   database as they come. After a restart, open editors reconnect and go on instead of reopening
   the document, and changes no saved version holds yet are not lost. The database gets three
