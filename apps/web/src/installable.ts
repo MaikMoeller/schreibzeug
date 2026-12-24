@@ -5,10 +5,10 @@
  * Kontext), nicht in der Desktop-App (sie ist eine) und nicht auf ihrem lokalen Server oder in der
  * Demo (`/api/info` sagt dort "local").
  *
- * Safari nimmt für den Home-Bildschirm den Link `apple-touch-icon` auf ein PNG, nicht das SVG des
- * Manifests (developer.apple.com/library/archive/documentation/AppleApplications/Reference/
- * SafariWebContent/ConfiguringWebApplications/ConfiguringWebApplications.html, „Specifying a
- * Webpage Icon for Web Clip“). Die Kachel ist `favicon.svg` ohne Rand und runde Ecken.
+ * Safari nimmt für den Home-Bildschirm den Link `apple-touch-icon` auf ein PNG
+ * (developer.apple.com/library/archive/documentation/AppleApplications/Reference/SafariWebContent/
+ * ConfiguringWebApplications/ConfiguringWebApplications.html, „Specifying a Webpage Icon for Web
+ * Clip“). Die Kachel ist `favicon.svg` ohne Rand und runde Ecken.
  *
  * Kein Service Worker: Chromium bietet das Installieren schon mit dem Manifest an („we have removed
  * the requirement to have a service worker“, developer.chrome.com/blog/update-install-criteria; die
