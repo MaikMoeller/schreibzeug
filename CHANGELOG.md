@@ -85,8 +85,9 @@ installers: the [releases](https://github.com/Speicherstadt/schreibzeug/releases
   waits while you fill in a text field of a PDF; in Firefox the name box of a spreadsheet keeps the
   focus, and in Firefox and Safari the filter button opens its dialog; copy buttons say when
   copying failed.
-- Desktop app: a security fix in serde_json
-  ([RUSTSEC-2026-0649](https://rustsec.org/advisories/RUSTSEC-2026-0649.html)).
+- Desktop app: security fixes in serde_json
+  ([RUSTSEC-2026-0649](https://rustsec.org/advisories/RUSTSEC-2026-0649.html),
+  [RUSTSEC-2026-0650](https://rustsec.org/advisories/RUSTSEC-2026-0650.html)).
 
 **Upgrading:**
 
