@@ -44,6 +44,9 @@ jobs:
         env:
           VERSION: ${{ needs.bump.outputs.version }}
         run: |
+          # Nie zurück: Der Job eines älteren Laufs lässt sich nach einem neueren Release neu starten.
+          current=$(sed -n 's/^SCHREIBZEUG_VERSION=//p' deploy/.env.example)
+          [ "$(printf '%s\n' "$current" "$VERSION" | sort -V | tail -n1)" = "$VERSION" ] || exit 0
           sed -i "s/^SCHREIBZEUG_VERSION=.*/SCHREIBZEUG_VERSION=$VERSION/" deploy/.env.example
           grep -qx "SCHREIBZEUG_VERSION=$VERSION" deploy/.env.example
           git diff --quiet && exit 0
