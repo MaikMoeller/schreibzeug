@@ -147,10 +147,11 @@ come from [firsttris/workflows](https://github.com/firsttris/workflows) (`bump-v
 
 `CHANGELOG.md` collects what is not released yet under `## Unreleased`
 ([Contributing](mitwirken.md)). The release does not wait for the changelog and does not change
-it. After a final version, a pull request renames that heading to `## X.Y.Z – <date>` and starts
-a new `## Unreleased` above it; entries merged after the tag stay there. A version without a
-change for users says so in one line, and so does a tag that published nothing. A release
-candidate gets no section of its own.
+it. After a final version, whoever released it opens a pull request that renames that heading to
+`## X.Y.Z – <date>`, starts a new `## Unreleased` above it and adds what pull requests without an
+entry brought, such as updates from bots; entries merged after the tag stay under `Unreleased`.
+A version without a change for users says so in one line, and so does a tag that published
+nothing. A release candidate gets no section of its own.
 
 | Workflow | What it does |
 |---|---|
