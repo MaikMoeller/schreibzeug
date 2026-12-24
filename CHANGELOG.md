@@ -7,7 +7,17 @@ installers: the [releases](https://github.com/Speicherstadt/schreibzeug/releases
 
 ## Unreleased
 
-- The engine is Euro-Office 9.3.9.
+- **Deleting for good**: entries in the trash are deleted one by one ("Endgültig löschen") or all
+  at once ("Papierkorb leeren"). With the new setting `SCHREIBZEUG_TRASH_DAYS` the server does so
+  by itself after that many days, in every account and without announcing it to the users; without
+  it nothing is deleted on its own ([files](https://schreibzeug.app/files.html#trash)).
+- **Typing goes on in the document** after the search bar or a dialog closes, and a new text box
+  in a PDF takes it at once.
+- **Fixes**: "Ersetzen", "Alle ersetzen", Enter and the arrows of the search bar no longer collide
+  with the search that waits for your typing to pause; autosave also waits while you type in a text
+  box on a PDF page.
+- Added to the Home Screen or the Dock in Safari, Schreibzeug has its own icon.
+- The engine is Euro-Office 9.3.10.
 - Dependency updates (Bun 1.5 in the image).
 
 ## 0.1.39 – 2026-12-20
@@ -82,7 +92,7 @@ installers: the [releases](https://github.com/Speicherstadt/schreibzeug/releases
   reference (BT-83), also from the MCP tool `einvoice_xml`
   ([e-invoices](https://schreibzeug.app/e-invoice.html)).
 - **Fixes**: a tab from an earlier session no longer marks a new shared session as saved; autosave
-  waits while you fill in a text field of a PDF; in Firefox the name box of a spreadsheet keeps the
+  waits while you type in a form field of a PDF; in Firefox the name box of a spreadsheet keeps the
   focus, and in Firefox and Safari the filter button opens its dialog; copy buttons say when
   copying failed.
 - Desktop app: security fixes in serde_json
