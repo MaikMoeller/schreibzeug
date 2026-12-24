@@ -78,7 +78,9 @@ installers: the [releases](https://github.com/Speicherstadt/schreibzeug/releases
 - **On a phone**: signing out is in the menu behind your initials, at the top.
 - **E-invoices** are checked for more: a VAT ID without its country prefix and required fields of
   control characters only are refused. The XML is now written by `@speicherstadt/einvoice`, as in
-  Haben ([e-invoices](https://schreibzeug.app/e-invoice.html)).
+  Haben: it names the business process (BT-23), and without an IBAN it carries no payment
+  reference (BT-83), also from the MCP tool `einvoice_xml`
+  ([e-invoices](https://schreibzeug.app/e-invoice.html)).
 - **Fixes**: a tab from an earlier session no longer marks a new shared session as saved; autosave
   waits while you fill in a text field of a PDF; in Firefox the name box of a spreadsheet keeps the
   focus, and in Firefox and Safari the filter button opens its dialog; copy buttons say when
