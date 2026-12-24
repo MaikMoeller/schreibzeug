@@ -150,17 +150,20 @@ describe("SearchBar waiting search", () => {
     },
   );
 
-  it("still ends the search when Enter follows clearing the field, so the marks go away", async () => {
-    const search = commands();
-    await show(search);
-    await type("Suchen", "Schreibzeug");
-    await wait(TYPING_PAUSE_MS);
-    search.end.mockClear();
-    await type("Suchen", "");
-    await press("Suchen", "Enter");
-    await wait(TYPING_PAUSE_MS);
-    expect(search.end).toHaveBeenCalledTimes(1);
-  });
+  it.each(["Suchen", "Ersetzen durch"])(
+    "still ends the search when Enter in “%s” follows clearing the search, so the marks go away",
+    async (label) => {
+      const search = commands();
+      await show(search);
+      await type("Suchen", "Schreibzeug");
+      await wait(TYPING_PAUSE_MS);
+      search.end.mockClear();
+      await type("Suchen", "");
+      await press(label, "Enter");
+      await wait(TYPING_PAUSE_MS);
+      expect(search.end).toHaveBeenCalledTimes(1);
+    },
+  );
 
   it("searches after typing on once Replace All has run", async () => {
     const search = commands();

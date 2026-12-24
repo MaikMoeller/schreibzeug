@@ -72,15 +72,16 @@ export const SearchBar = ({ search, state, mode, canReplace, onModeChange, onClo
 
   // Whoever acts before the pause is over has already searched for them: the waiting search must not
   // run on top (it would jump a match further, or replace "1 ersetzt" by "Keine Treffer").
+  // With the field emptied, what waits is not a search but its end, which takes the marks away: it stays.
+  const cancelSearch = () => query.text !== "" && cancelPending(pending);
   const go = (forward: boolean) => {
-    // With the field emptied, what waits is not a search but its end, which takes the marks away.
-    if (query.text) cancelPending(pending);
+    cancelSearch();
     search?.find(query, forward);
   };
   // Replacing needs the search to have run (the selected match; in the sheet, a search at all), so a
   // search that is still waiting runs first.
   const searched = () => {
-    if (cancelPending(pending)) search?.find(query, true);
+    if (cancelSearch()) search?.find(query, true);
     return search;
   };
   const replace = () => searched()?.replace(query, replacement);
