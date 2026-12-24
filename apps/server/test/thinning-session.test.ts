@@ -126,6 +126,28 @@ describe("thinning a file with an open session", () => {
     expect(await numbers(file)).toEqual([11, 10, 9]);
   });
 
+  it("keeps it while the session waits for someone, with nobody connected", async () => {
+    const file = await fileAtV7("Wartet.txt");
+    const tab = await join(file);
+    hub.message(tab.id, { type: "auth", user: { id: annaId(file) } });
+    hub.message(tab.id, {
+      type: "saveChanges",
+      changes: JSON.stringify(["c1"]),
+      startSaveChanges: true,
+      endSaveChanges: true,
+    });
+    await save(file, "v8", tab.header);
+    dayPasses(file, 8);
+    // Die Verbindung reißt ab, c1 steht noch in keiner Version; danach kommt ein Speichern an.
+    hub.close(tab.id);
+    await save(file, "v9", tab.header);
+
+    const late = await join(file);
+    expect(late.baseVersion).toBe(7);
+    expect(await load(file, 7)).toBe("v7");
+    hub.close(late.id);
+  });
+
   it("thins a file without a session as before, whatever is open elsewhere", async () => {
     const other = await fileAtV7("Andere.txt");
     const tab = await join(other);

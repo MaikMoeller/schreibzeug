@@ -54,7 +54,7 @@ export type FilesDeps = {
   pendingShares?: boolean;
   /** The collaboration relay, told of saves from its sessions (collab/hub.ts). */
   relay?: SessionSaves | undefined;
-  /** The version a file's open session began at (collab/hub.ts); thinning leaves it. */
+  /** Die Version, an der die offene Sitzung einer Datei begann (collab/hub.ts); das Ausdünnen lässt sie stehen. */
   baseVersion?: (fileId: string) => number | undefined;
   /**
    * Who may open what may have changed (a share, the trash, a move): the open editors' sockets are
