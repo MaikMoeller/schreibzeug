@@ -16,6 +16,9 @@ installers: the [releases](https://github.com/Speicherstadt/schreibzeug/releases
 - **Fixes**: "Ersetzen", "Alle ersetzen", Enter and the arrows of the search bar no longer collide
   with the search that waits for your typing to pause; autosave also waits while you type in a text
   box on a PDF page.
+- **Signing and requesting signatures**: an error from the server stays in view, the dialog for
+  signing cannot be closed while the signature is being sent, and without a network it says so at
+  once instead of sending later.
 - Added to the Home Screen or the Dock in Safari, Schreibzeug has its own icon.
 - The engine is Euro-Office 9.3.10.
 - Dependency updates (Bun 1.5 in the image).
