@@ -8,6 +8,7 @@ installers: the [releases](https://github.com/Speicherstadt/schreibzeug/releases
 ## Unreleased
 
 - The engine is Euro-Office 9.3.9.
+- Dependency updates (Bun 1.5 in the image).
 
 ## 0.1.39 – 2026-12-20
 
