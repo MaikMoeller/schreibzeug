@@ -11,14 +11,21 @@ installers: the [releases](https://github.com/Speicherstadt/schreibzeug/releases
   at once ("Papierkorb leeren"). With the new setting `SCHREIBZEUG_TRASH_DAYS` the server does so
   by itself after that many days, in every account and without announcing it to the users; without
   it nothing is deleted on its own ([files](https://schreibzeug.app/files.html#trash)).
-- **Typing goes on in the document** after the search bar or a dialog closes, and a new text box
-  in a PDF takes it at once.
+  `deploy/compose.yaml` does not pass this setting on: add it under `environment:` there, a value
+  in `deploy/.env` alone does nothing.
+- **Typing goes on in the document** after the search bar or a dialog closes, and after a menu,
+  the context menu or a toolbar used with the mouse in an editor; with the keyboard the focus stays
+  on the button or returns to it. A new text box in a PDF takes what you type at once, and Ctrl+F
+  with the search bar open puts the cursor back into the search field.
+- **Light and dark theme**: checkboxes, radio buttons, date fields, lists and scrollbars follow it,
+  and so does the formula bar of a sheet inside Kontext; errors have one red that stays readable
+  in both.
 - **Fixes**: "Ersetzen", "Alle ersetzen", Enter and the arrows of the search bar no longer collide
   with the search that waits for your typing to pause; autosave also waits while you type in a text
   box on a PDF page.
 - **Signing and requesting signatures**: an error from the server stays in view, the dialog for
-  signing cannot be closed while the signature is being sent, and without a network it says so at
-  once instead of sending later.
+  signing stays open while the signature is being sent (without an answer, for 30 seconds), and
+  without a network it says so at once instead of sending later.
 - Added to the Home Screen or the Dock in Safari, Schreibzeug has its own icon.
 - The engine is Euro-Office 9.3.10.
 - Dependency updates (Bun 1.5 in the image).
