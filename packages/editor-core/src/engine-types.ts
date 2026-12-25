@@ -31,6 +31,7 @@ import type { SlideShowApi } from "./slide-show";
 import type { SlideThumbnails } from "./slide-thumbnails";
 import type { SpellLanguages } from "./spelling";
 import type { EngineTableOfContentsPr, InsertApi, InsertConstants } from "./word-insert";
+import type { DraggedTableClass } from "./word-mobile-table";
 import type {
   ChangingDocument,
   LaidOutDocument,
@@ -654,7 +655,7 @@ export interface WordWindow extends EngineWindow {
     fieldtype_MERGEFIELD: number;
     Paragraph: ParagraphClass;
     ParaRun: RunClass;
-    CTable: TableClass;
+    CTable: TableClass & DraggedTableClass;
   };
   /** common/Scrolls/mobileTouchManagerBase.js: how a finger scrolls the pages (paint-loop.ts). */
   AscCommon: EngineWindow["AscCommon"] &
