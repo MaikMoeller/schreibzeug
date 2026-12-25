@@ -17,24 +17,26 @@ installers: the [releases](https://github.com/Speicherstadt/schreibzeug/releases
   at once ("Papierkorb leeren"). With the new setting `SCHREIBZEUG_TRASH_DAYS` the server does so
   by itself after that many days, in every account and without announcing it to the users; without
   it nothing is deleted on its own ([files](https://schreibzeug.app/files.html#trash)).
-  `deploy/compose.yaml` does not pass this setting on: add it under `environment:` there, a value
-  in `deploy/.env` alone does nothing.
+  `deploy/compose.yaml` does not pass this setting on: add it under `environment:` of the
+  `schreibzeug` service there, a value in `deploy/.env` alone does nothing.
 - **Signed by the server**: after each signature through a link the server signs the PDF with a
   certificate of its own, so that a later change shows. Without any setup it makes a self-signed
   one on its first start, `signing-certificate.p12` in the data folder, which belongs in the
   backup. New settings: `SCHREIBZEUG_SIGNING_P12` and `SCHREIBZEUG_SIGNING_PASSWORD` for a
-  certificate of your own (RSA), `SCHREIBZEUG_TSA_URL` for a timestamp on every signature (while
-  that service does not answer, no one can sign)
+  certificate of your own (RSA), `SCHREIBZEUG_TSA_URL` for a timestamp on every signature of the
+  server (while that service does not answer, no one can sign through a link)
   ([certificate](https://schreibzeug.app/installation.html#signing-certificate)). As above, with
   `deploy/compose.yaml` they go under `environment:`, and a certificate file needs a mount.
   Signing with a certificate file ("Digital signieren …") makes a PAdES signature now, too.
-- **Typing goes on in the document** after the search bar or a dialog closes, and after a menu,
-  the context menu or a toolbar used with the mouse in an editor; with the keyboard the focus stays
-  on the button or returns to it. A new text box in a PDF takes what you type at once, and Ctrl+F
-  with the search bar open puts the cursor back into the search field.
+- **Typing goes on in the document** after the search bar or a dialog closes, after a menu, the
+  context menu or a toolbar used with the mouse in an editor, and after an entry chosen in the menu
+  bar with the keyboard; otherwise a button or list used with the keyboard keeps the focus or gets
+  it back. On touch screens the document gets the focus back only after Escape. A new text box in a
+  PDF takes what you type at once, and Ctrl+F with the search bar open puts the cursor back into
+  the search field.
 - **Light and dark theme**: checkboxes, radio buttons, date fields, lists and scrollbars follow it,
-  and so does the formula bar of a sheet inside Kontext; errors have one red that stays readable
-  in both.
+  and inside Kontext so does the formula bar of a sheet (not in Safari, where it still follows the
+  device); errors have one red that stays readable in both.
 - **Fixes**: "Ersetzen", "Alle ersetzen", Enter and the arrows of the search bar no longer collide
   with the search that waits for your typing to pause; autosave also waits while you type in a text
   box on a PDF page.
