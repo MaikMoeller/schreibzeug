@@ -222,7 +222,7 @@ export type CommentEventArgs = {
   asc_onHideComment: [];
 };
 
-/** The comment calls, the same in word/api.js and slide/api.js. */
+/** The comment calls, the same in word/api.js and slide/api.js, but there asc_selectComment does nothing. */
 export interface CommentApi {
   /** Returns the new comment's id (the spreadsheet engine reports it only with asc_onAddComment). */
   asc_addComment(data: EngineCommentData): string | null | undefined;
@@ -939,6 +939,8 @@ export interface SlideEngineApi
     SlideShowApi,
     DesignApi,
     CommentApi {
+  /** Zeigt die Folie des Kommentars und meldet ihn mit asc_onShowComment (slide/Editor/Format/Presentation.js ShowComment). */
+  asc_showComment(id: string): void;
   SetFontRenderingMode(mode: number): void;
   /** Holds back drawing while the document opens (web-apps presentationeditor/mobile Main.jsx). */
   SetDrawingFreeze(freeze: boolean): void;
