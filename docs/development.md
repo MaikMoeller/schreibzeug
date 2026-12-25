@@ -179,11 +179,16 @@ every new release of what Schreibzeug builds on and lists what is open in the
 | Bun | the Bun images in `docker/Dockerfile`, `BUN_VERSION` in the workflows and `@types/bun` |
 | Caddy | the reverse proxy in `deploy/compose.yaml` |
 | Mustang CLI | the validator of the `einvoice` job in `ci.yml`; Renovate cannot update its SHA-256 (see below) |
+| KoSIT validator and XRechnung configuration | `KOSIT_VALIDATOR` and `KOSIT_XRECHNUNG` of the same job, together; Renovate cannot update their SHA-256 (see below) |
 
-The `einvoice` job checks `mustang.jar` against a fixed SHA-256 before it runs it, like the KoSIT archives. Maven
+The `einvoice` job checks `mustang.jar` against a fixed SHA-256 before it runs it. Maven
 Central publishes no SHA-256 (only `.md5` and `.sha1`), so Renovate cannot update the value. In the Renovate pull request, download the new
 JAR, check its `sha1sum` against the `.sha1` file next to it on Maven Central, and put its `sha256sum` in the
 "Mustang-CLI" step of `ci.yml`. The job fails until then; that is the point of the check.
+
+The `einvoice` job also checks the KoSIT JAR and configuration against fixed SHA-256 values. KoSIT's GitHub releases
+show the SHA-256 next to each file: in the Renovate pull request, put the new values in the "KoSIT validator" step of
+`ci.yml`. The configuration's file name also holds the XRechnung version, which is changed by hand.
 
 Everything else (the remaining packages, the actions, the images) comes with the shared settings of
 [firsttris/workflows](https://github.com/firsttris/workflows#renovate-in-every-project): minor and
