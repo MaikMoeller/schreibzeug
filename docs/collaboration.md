@@ -352,9 +352,14 @@ what is typed then:
 - **While undo waits for a save**, when the change to undo is already with the relay
   (`word/Editor/Document.js` `Document_Undo`, `forceSaveUndoRequest`). If someone else is saving, it waits for
   the [save lock](#one-saves-at-a-time) first: usually a moment, but up to a minute if their engine hangs.
+- **While the paragraph belongs to someone else**, for example because they have just pressed Enter there or
+  made it bold. The lock lasts until their save has reached the others
+  (`common/editorscommon.js` `CLock.Check`).
 
-In a presentation, letters and Backspace get through in the last two cases
-(`slide/Editor/Format/Presentation.js` `EnterText`); Enter and “Bold” do not. A spreadsheet takes input in both.
+In a presentation, letters and Backspace get through while a lock or undo is awaited
+(`slide/Editor/Format/Presentation.js` `EnterText`); Enter and “Bold” do not. The lock there covers the whole
+text box; while it belongs to someone else, formatting such as “Bold” and pasting are dropped, Enter and cutting
+get through. A spreadsheet takes input while it waits for a lock or undo.
 
 A font that fails to load three times would block the engine for good: it reports `LoadingFontError` and goes on
 waiting. `packages/editor-core/src/engine-errors.ts` gives the font up until the file is opened again and lets
@@ -372,6 +377,36 @@ place or replace what is selected: clicks and taps (`held-presses.ts`), a search
 meanwhile, and commands that edit, such as “Bold” in the toolbar, do nothing: the engine refuses them. Only answering,
 resolving and deleting a comment [wait](#comments). If the person has gone on to another field, the focus stays there.
 
+Until it is in the document, what waits counts as not saved (`core-state.ts` `held`): the status line says so, and
+closing the tab asks first.
+
+In someone else's paragraph, keys that change the text wait, and so do the shortcuts for common formatting such as
+bold, alignment and font size (`locked-text.ts`); in a presentation only those shortcuts wait. The same goes for all
+headers and footers while someone else edits one of them, and for a text box. Until something waits, the person can
+still move the cursor, select, copy, save and undo; after that, these take their turn. Enter at the end of that
+paragraph goes through, as the engine needs no lock there, except in headers, footers and text boxes; a line or page
+break needs one and waits. Backspace at the start of a paragraph and Delete at its end wait for the neighbour, too.
+
+The engine does not tell when the paragraph is free again, so this is checked every 40 ms. The lock usually lasts well
+under a second, and about 4 seconds with a second of delay each way. If the other person's connection breaks without
+anyone noticing, it can last for minutes. So after 10 seconds the editor lets text into the paragraph in this copy. If
+the other person's change still arrives later, the engine applies it as usual. Until then the paragraph takes only
+what stays inside it: Backspace at its start and Delete at its end do nothing, and text does not replace a selection
+but is added; otherwise the copies could differ once the other person's change is there. Keys that need the relay's
+lock, such as Enter in the middle of the paragraph, are left out as well, without asking the relay: it may already have
+the lock back while the other person's change has not been applied here, and the paragraph would be split twice.
+
+If two people ask for the same paragraph at once, only the first gets it, and the other's engine takes the key back.
+The key is then pressed again as soon as the paragraph is free, before anything typed after it, at most ten times;
+then only that key is left out. So that the refusal takes back nothing else, the engine neither saves nor applies
+others' changes while a change still waits for its lock (`relay-lock.ts`).
+
+What is kept this way gets into the document, but where it ends up depends on the engine: if the other person split
+the paragraph meanwhile, the text can land in the front part. With track changes on, the engine can lose it instead,
+in both copies: that happened with text added right after an earlier tracked line break behind the split. If they
+deleted the paragraph, text that went in after the 10 seconds is deleted with it. Text typed while a picture or a
+whole text box is selected is left out after the 10 seconds.
+
 In a spreadsheet the engine does not refuse commands while it loads a font. A jump through the name box, switching
 sheets, a new sheet, the search, undo and redo, sorting, the key for the
 context menu, and inserting or deleting rows and columns wait the same way
@@ -387,9 +422,9 @@ engine only shows the document, as [after a failure](#when-an-engine-fails) or a
 not in the copy to download either. One exception: if the connection is lost while a cell is open, text that only
 waited for its font, up to the first key such as Enter or click, still goes into that cell.
 
-Cutting and pasting are dropped meanwhile, as the engine does: both depend on the clipboard at the moment of
-the key, and handed over later they could bring its old content into the document. Copying takes its turn;
-if the browser refuses it by then, nothing is copied.
+Cutting and pasting are dropped while something waits, and in someone else's paragraph of a text document, as the
+engine does: both depend on the clipboard at the moment of the key, and handed over later they could bring its old
+content into the document. Copying takes its turn; if the browser refuses it by then, nothing is copied.
 
 ## When an engine fails { #when-an-engine-fails }
 
