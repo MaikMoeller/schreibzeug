@@ -761,9 +761,16 @@ the focus there. Without that a new sheet would get another one with every space
 another font in the list. A list left without a choice, or with the same one, keeps the focus, because
 the browser does not tell the page that it closed.
 
-The document does not get the focus while another dialog is still open over it (the engine takes keys
-behind a modal dialog, too), and in Kontext's frame nothing does while the person is on Kontext's page. On a
-touch screen (`pointer: coarse`) it only gets the focus after Escape, which takes a real keyboard; otherwise
+The engine also takes the focus on its own: at the end of loading (`common/text_input2.js`,
+`InitBrowserInputContext`) and whenever it wants keys again (`setInterfaceEnableKeyEvents`). A modal
+`<dialog>` makes the page behind it inert, but not the document in the frame, which would get what is typed
+unseen. So `leaveFocusToDialog` (`src/frame.ts`) makes `focus()` on the frame's elements do nothing while a modal
+dialog is open over it; once that closes, the focus goes back as after any dialog. If it closes while
+the document still loads, `useDocumentFocus` gives the document the focus once it is there, except on a touch
+screen: for a PDF the engine takes the focus only before the pages are there, when the dialog may still be open.
+
+In Kontext's frame nothing gets the focus while the person is on Kontext's page. On a
+touch screen (`pointer: coarse`) the document only gets the focus after Escape, which takes a real keyboard; otherwise
 the on-screen keyboard would open. A tapped button keeps the focus there.
 
 ## Keyboard shortcuts { #keyboard-shortcuts }
