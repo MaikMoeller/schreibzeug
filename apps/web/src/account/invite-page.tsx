@@ -6,12 +6,9 @@ import { useFiles } from "../api/context";
 import { refreshFiles } from "../api/files";
 import { formatDay, isEditable } from "../lib/format";
 import { m } from "../paraglide/messages";
-import { Button } from "../ui/button";
+import { Button, buttonClass } from "../ui/button";
 import { Brand } from "./brand";
 import { useAccount } from "./context";
-
-const linkClass =
-  "inline-flex h-9 items-center justify-center rounded-md px-4 text-sm font-medium no-underline";
 
 const describe = ({ ownerName, nodeName, kind, role }: Invitation): string => {
   const values = { owner: ownerName, name: nodeName };
@@ -78,7 +75,7 @@ export const InvitePage = ({ token }: { token: string }) => {
 
         {invitation.data && session.data && (
           <div className="flex flex-col gap-2">
-            <Button variant="primary" disabled={accept.isPending} onClick={() => accept.mutate()}>
+            <Button variant="primary" busy={accept.isPending} onClick={() => accept.mutate()}>
               {m.invite_page_accept()}
             </Button>
             <p className="m-0 text-xs text-[var(--muted-foreground)]">
@@ -96,14 +93,14 @@ export const InvitePage = ({ token }: { token: string }) => {
             <Link
               to="/login"
               search={{ redirect: back, invite: token, mode: "signUp" }}
-              className={`${linkClass} bg-[var(--primary)] text-[var(--primary-foreground)]`}
+              className={`${buttonClass("primary")} no-underline`}
             >
               {m.invite_page_sign_up()}
             </Link>
             <Link
               to="/login"
               search={{ redirect: back }}
-              className={`${linkClass} border border-[var(--border)] text-[var(--foreground)]`}
+              className={`${buttonClass("outline")} text-[var(--foreground)] no-underline`}
             >
               {m.invite_page_have_account()}
             </Link>

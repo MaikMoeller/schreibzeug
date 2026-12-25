@@ -1,5 +1,5 @@
 import { join } from "node:path";
-import { type Browser, expect, type Page, test } from "@playwright/test";
+import { type Browser, expect, type Page } from "@playwright/test";
 import { degrees, PDFArray, PDFDict, PDFDocument, PDFName } from "pdf-lib";
 import {
   collectErrors,
@@ -12,6 +12,7 @@ import {
 } from "./app";
 import { violations } from "./axe";
 import { drawAndFinish, openRequests } from "./signing";
+import { test } from "./test";
 
 /**
  * Unterschriften anfordern im PDF-Editor (docs/pdf.md, „Signatures from others“): Personen eintragen,
@@ -124,6 +125,12 @@ test("the owner requests signatures, passes on the links, and gets the signed PD
   expect(resultId).not.toBe(fileId);
   const signed = new Uint8Array(await (await page.request.get(`/api/files/${resultId}/content`)).body());
   expect(await inksPerPage(signed)).toEqual([1, 1]);
+  // Nach jeder Unterschrift hat der Server signiert; die Ansicht prüft es beim Öffnen.
+  const notice = page.getByTestId("signature-notice");
+  await expect(notice).toContainText("Grund: Nach der Unterschrift von Clara Diehl", { timeout: 60_000 });
+  await expect(notice.getByText("Grund: Nach der Unterschrift von Dora Engel")).toContainText(
+    /Digital signiert von Schreibzeug am .* Signatur gültig \(selbst ausgestelltes Zertifikat/,
+  );
   expect(errors.filter((line) => line.includes("[engine]"))).toEqual([]);
 });
 
@@ -413,4 +420,28 @@ test("does not freeze a version saved elsewhere, whose pages the owner does not 
     version: number;
   }>;
   expect(listed.map((request) => request.version)).not.toContain(newest);
+});
+
+test("once the request is there, the dialog says so while the list still loads", async ({
+  page,
+}, testInfo) => {
+  await openPdf(page, testInfo, formular, "formular.pdf");
+  const dialog = await openRequests(page);
+  await dialog.getByRole("button", { name: "Neuer Vorgang …" }).click();
+  await dialog.getByLabel("Name von Person 1").fill("Clara Diehl");
+  await dialog.getByLabel("E-Mail-Adresse von Person 1").fill("clara@example.org");
+  await dialog.getByRole("button", { name: "Feld hinzufügen" }).click();
+  let release = () => {};
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route("**/signature-requests", async (route) => {
+    if (route.request().method() === "GET") await held;
+    await route.continue();
+  });
+  await dialog.getByRole("button", { name: "Unterschriften anfordern" }).click();
+  await expect(dialog.getByRole("button", { name: "Neuer Vorgang …" })).toBeVisible();
+  // Kürzer als die 6 Sekunden, nach denen die Ansage abläuft.
+  await expect(dialog.getByTestId("signature-request-notice")).toContainText("angelegt", { timeout: 4_000 });
+  release();
 });

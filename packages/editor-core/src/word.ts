@@ -1,6 +1,7 @@
 import { createEngineColor } from "./colors";
 import { createTextCommands, type TextCommands } from "./commands";
-import { type CommentCommands, createCommentCommands } from "./comments";
+import { addAtPlace } from "./comment-place";
+import { type CommentAuthor, type CommentCommands, createCommentCommands } from "./comments";
 import {
   type CursorLabelListener,
   cursorLabelSource,
@@ -18,13 +19,14 @@ import { textsOf } from "./engine-texts";
 import type { EngineWindow, WordEngineApi, WordEventArgs, WordWindow } from "./engine-types";
 import { stateEvents } from "./events";
 import { createHeaderFooterCommands, type HeaderFooterCommands } from "./header-footer";
+import { holdInput } from "./held-input";
 import { createLayoutCommands, type LayoutCommands, readLineSpacing, readSection } from "./layout";
 import { createLinkCommands, type HyperlinkProps, type LinkCommands, readLink } from "./links";
 import { readListKind } from "./lists";
 import { createMarkingCommands, type MarkingCommands, readHighlight } from "./marking";
 import { mobileConfig, smoothTouchScrolling } from "./paint-loop";
 import { createReviewCommands, type ReviewCommands, readRevision, trackingOf } from "./review";
-import { createSearchCommands, type SearchCommands } from "./search";
+import type { SearchCommands } from "./search";
 import {
   connectSpelling,
   limitSpellLanguages,
@@ -32,12 +34,14 @@ import {
   useDedicatedSpellWorker,
 } from "./spelling";
 import {
+  type Comment,
   type EditorEvent,
   type EditorState,
   initialEditorState,
   reduceEditorState,
   type WordEvent,
 } from "./state";
+import { createTextSearchCommands } from "./text-search";
 import {
   type ContextMenuListener,
   contextMenuSource,
@@ -48,6 +52,7 @@ import {
 import { createInsertCommands, type InsertCommands } from "./word-insert";
 import { createMailMergeCommands, type MailMergeCommands } from "./word-mail-merge";
 import { createMobileViewCommands, type MobileViewCommands, onPages } from "./word-mobile-view";
+import { typeBehindPictures } from "./word-picture";
 
 export type OpenWordOptions = OpenOptions;
 
@@ -114,6 +119,36 @@ export const spellingFor = (
 ): SpellingCommands => {
   dispatch({ type: "spellCheck", value: options.spellCheck !== false && options.mode !== "view" });
   return connectSpelling(api, onFocusObject, win.Asc.c_oAscTypeSelectElement.SpellCheck, dispatch);
+};
+
+/**
+ * Kommentare wie überall, nur setzt ein neuer den Cursor ans Ende der kommentierten Stelle: Die Engine
+ * lässt sie markiert und markiert ohne Auswahl selbst das Wort am Cursor (word/Editor/Document.js
+ * AddComment → SelectCurrentWord). Wer weitertippt, ersetzte sie samt Kommentar (#306).
+ * api.asc_RemoveSelection verließe dabei ein Textfeld (word/Editor/DrawingsController.js).
+ */
+const createWordComments = (
+  win: WordWindow,
+  api: WordEngineApi,
+  getComments: () => Comment[],
+  user: CommentAuthor,
+): CommentCommands => {
+  const document = () => api.WordControl.m_oLogicDocument;
+  const commands = createCommentCommands(
+    api,
+    getComments,
+    user,
+    () => new win.Asc.asc_CCommentDataWord(null),
+    Date.now,
+    () => {
+      if (document().IsTextSelectionUse()) document().MoveCursorRight(false, false);
+    },
+  );
+  return {
+    ...commands,
+    // Auch dort, wo kein Text steht, behält er seine Stelle (comment-place.ts).
+    add: (text) => addAtPlace(document(), win.AscCommon.ParaComment, () => commands.add(text)),
+  };
 };
 
 /** The text editor (word/api.js) on top of the shared opening flow (document.ts). */
@@ -220,12 +255,12 @@ const wordBinding: EditorBinding<
       headerFooter: win.Asc.c_oAscContextMenuTypes.ChangeHdrFtr,
     });
     return {
-      view: createViewCommands(api),
+      view: createViewCommands(api, win),
       mobileView: createMobileViewCommands(api, () => ({
         width: win.innerWidth,
         pixelRatio: win.devicePixelRatio,
       })),
-      search: createSearchCommands(
+      search: createTextSearchCommands(
         api,
         () => new win.AscCommon.CSearchSettings(),
         () => dispatch({ type: "searchCurrent", current: -1, total: 0 }),
@@ -253,29 +288,21 @@ const wordBinding: EditorBinding<
       onLinkRequest: linkRequests.add,
       onLinkOpen: linkOpens.add,
       headerFooter: createHeaderFooterCommands(api, focusEngine),
-      mailMerge: createMailMergeCommands(win, api, options.convert, textsOf(options)),
+      mailMerge: createMailMergeCommands(win, api, options.convert, textsOf(options), options.expectReply),
       insert: createInsertCommands(api, win.Asc, () => new win.Asc.CTableOfContentsPr(), focusEngine),
       layout: createLayoutCommands(api, () => new win.Asc.CDocumentSectionProps(), layoutConstants),
       commands: withListRefresh(
         createTextCommands(api, store.get, win.AscCommon, createEngineColor(win.Asc.asc_CColor)),
         refreshList,
       ),
-      comments: createCommentCommands(
-        api,
-        () => store.get().comments,
-        options.user,
-        () => new win.Asc.asc_CCommentDataWord(null),
-      ),
+      comments: createWordComments(win, api, () => store.get().comments, options.user),
     };
   },
   contentReady: (api, win, { shared, spellCheck }) => {
     // Spell checking in the engine's own worker with the dictionaries we ship (spelling.ts); web-apps
     // switches it here too (documenteditor/mobile Main.jsx).
     api.asc_setSpellCheck(spellCheck);
-    // The engine's shortcut table stays empty unless the UI fills it, so Strg+K did nothing; web-apps
-    // resets it to the defaults once the editor runs (common/main/lib/controller/Shortcuts.js →
-    // common/apiBase.js asc_resetAllShortcutTypes, word/Editor/Shortcuts.js c_oAscDefaultShortcuts).
-    api.asc_resetAllShortcutTypes();
+    typeBehindPictures(api.WordControl.m_oLogicDocument);
     // Marks commented text and reports the comments at the cursor (asc_onShowComment), as web-apps
     // does with live commenting on; resolved comments stay unmarked.
     api.asc_showComments(false);
@@ -283,6 +310,7 @@ const wordBinding: EditorBinding<
     if (shared) {
       api.SetCollaborativeMarksShowType(win.Asc.c_oAscCollaborativeMarksShowType.None);
       keepCursorLabels(win.AscCommon);
+      holdInput(win, api);
     }
     smoothTouchScrolling(win, {
       loop: api.WordControl.paintMessageLoop,

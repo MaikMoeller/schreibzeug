@@ -1,4 +1,5 @@
 import { type ReactNode, useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
 import { useReturnFocus } from "./return-focus";
 
 export type DialogProps = {
@@ -14,6 +15,11 @@ export type DialogProps = {
    * den Dialog dann nicht. Den Knopf zum Abbrechen sperrt, wer ihn zeigt.
    */
   locked?: boolean;
+  /**
+   * Id des kurzen Textes, den ein Screenreader beim Öffnen nach dem Titel vorlesen kann. Wann ein Dialog
+   * einen bekommt, steht in DESIGN.md, „Bausteine“.
+   */
+  describedBy?: string | undefined;
   children: ReactNode;
 };
 
@@ -26,6 +32,8 @@ const widths = {
 /**
  * A modal on the native <dialog>: focus trap, Escape and the backdrop come from the browser, so the
  * dialog stays accessible without a library. Closed over a document, the focus goes back into it.
+ * It hangs on the body: moved with a row that the list sorts anew, an open one would no longer be
+ * modal, and nothing would close it.
  */
 export const Dialog = ({
   open,
@@ -34,6 +42,7 @@ export const Dialog = ({
   wide = false,
   large = false,
   locked = false,
+  describedBy,
   children,
 }: DialogProps) => {
   const ref = useRef<HTMLDialogElement>(null);
@@ -46,11 +55,12 @@ export const Dialog = ({
   }, [open]);
   useReturnFocus(open);
 
-  return (
+  return createPortal(
     // biome-ignore lint/a11y/useKeyWithClickEvents: the click closes on the backdrop; the keyboard closes with Escape, which <dialog> handles
     <dialog
       ref={ref}
       aria-label={title}
+      aria-describedby={describedBy}
       // `closedby`, denn ein zweites Escape hält `cancel` in Chrome nicht mehr auf (HTML, „close watcher“);
       // `cancel` für Browser, die `closedby` noch nicht kennen.
       closedby={locked ? "none" : undefined}
@@ -64,11 +74,13 @@ export const Dialog = ({
       className={`m-auto ${widths[large ? "large" : wide ? "wide" : "normal"]} rounded-xl border border-[var(--border)] bg-[var(--background)] p-0 text-[var(--foreground)] shadow-xl backdrop:bg-black/40`}
     >
       {open && (
-        <div className="flex flex-col gap-4 p-5">
+        // Lange Dateinamen ohne Leerstelle brechen um, in Titel und Text.
+        <div className="flex flex-col gap-4 p-5 break-words">
           <h2 className="m-0 text-base font-semibold">{title}</h2>
           {children}
         </div>
       )}
-    </dialog>
+    </dialog>,
+    document.body,
   );
 };

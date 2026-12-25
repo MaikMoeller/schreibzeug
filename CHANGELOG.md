@@ -7,12 +7,27 @@ installers: the [releases](https://github.com/Speicherstadt/schreibzeug/releases
 
 ## Unreleased
 
+- **Delete an account**: admins delete an account in the settings under “Accounts” and choose what
+  happens to its files: transfer them to another account, with versions, shares, links and signature
+  requests, or delete them for good at once. The dialog says beforehand how many files and signature
+  requests there are. An admin can delete their own account as long as there is another admin who is
+  not locked ([accounts](https://schreibzeug.app/accounts.html#deleting-an-account)). The database gets
+  one column on the first start (migration 0011); nothing to do.
 - **Deleting for good**: entries in the trash are deleted one by one ("Endgültig löschen") or all
   at once ("Papierkorb leeren"). With the new setting `SCHREIBZEUG_TRASH_DAYS` the server does so
   by itself after that many days, in every account and without announcing it to the users; without
   it nothing is deleted on its own ([files](https://schreibzeug.app/files.html#trash)).
   `deploy/compose.yaml` does not pass this setting on: add it under `environment:` there, a value
   in `deploy/.env` alone does nothing.
+- **Signed by the server**: after each signature through a link the server signs the PDF with a
+  certificate of its own, so that a later change shows. Without any setup it makes a self-signed
+  one on its first start, `signing-certificate.p12` in the data folder, which belongs in the
+  backup. New settings: `SCHREIBZEUG_SIGNING_P12` and `SCHREIBZEUG_SIGNING_PASSWORD` for a
+  certificate of your own (RSA), `SCHREIBZEUG_TSA_URL` for a timestamp on every signature (while
+  that service does not answer, no one can sign)
+  ([certificate](https://schreibzeug.app/installation.html#signing-certificate)). As above, with
+  `deploy/compose.yaml` they go under `environment:`, and a certificate file needs a mount.
+  Signing with a certificate file ("Digital signieren …") makes a PAdES signature now, too.
 - **Typing goes on in the document** after the search bar or a dialog closes, and after a menu,
   the context menu or a toolbar used with the mouse in an editor; with the keyboard the focus stays
   on the button or returns to it. A new text box in a PDF takes what you type at once, and Ctrl+F
@@ -29,6 +44,11 @@ installers: the [releases](https://github.com/Speicherstadt/schreibzeug/releases
 - Added to the Home Screen or the Dock in Safari, Schreibzeug has its own icon.
 - The engine is Euro-Office 9.3.10.
 - Dependency updates (Bun 1.5 in the image).
+
+**Upgrading:** behind your own nginx add `proxy_read_timeout 150s;` and reload it
+([reverse proxy](https://schreibzeug.app/installation.html#behind-a-reverse-proxy)), otherwise an
+open document loses its connection after 60 seconds without typing. With the Caddy from `deploy/`
+there is nothing to do.
 
 ## 0.1.39 – 2026-12-20
 
