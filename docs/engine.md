@@ -701,6 +701,13 @@ Document Server (`UploadImageFiles`). Saving maps the URL back to the name
 (`Shapes/SerializeWriter.js` `getImageLocal`), so that the image lands in the file's `media/`. How the others
 in a session get it is described under [Collaboration](collaboration.md#saving).
 
+In the text editor the engine leaves the new picture selected, as after a click on one. Typing then only
+took the selection away and dropped the letter, in a text box all of them (`common/Drawings/CommonController.js`
+`applyTextFunction`). `src/word-picture.ts` puts the cursor behind the picture first, so typing, Enter and
+line, page and column breaks go on there; a section break does nothing while a picture is selected
+(`word/Editor/Document.js` `AddSectionBreak`). Pasted text and text from an input method go in front of the
+picture, where the engine puts them.
+
 ## Keyboard focus { #keyboard-focus }
 
 The engine receives keys through a hidden text field in its frame (`common/text_input2.js`, ID
@@ -1100,6 +1107,7 @@ E2E specs run the real engine in Chromium:
 
 | Spec | What it covers |
 |---|---|
+| `e2e/word-picture.spec.ts` | typing next to a selected picture |
 | `e2e/word-roundtrip.spec.ts` | a .docx, opened and saved again, with content, images, comments and formatting |
 | `e2e/word-formatting.spec.ts`, `e2e/word-menus.spec.ts` | the text editor's toolbar and menus: formatting, lists, layout, headers, footnotes, breaks |
 | `e2e/comments.spec.ts`, `e2e/review.spec.ts` | comments with replies, resolving and deleting; tracked changes |
