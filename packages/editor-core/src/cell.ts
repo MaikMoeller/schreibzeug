@@ -32,6 +32,7 @@ import {
 } from "./cell-view";
 import { createEngineColor } from "./colors";
 import { type CellCommentWindow, mergeCellCommentChanges } from "./comment-changes";
+import { joinCommentsOnSameCell, type SameCellWindow } from "./comment-same-cell";
 import { cellCommentEvents, commentEvents } from "./comment-state";
 import { waitForUnlock } from "./comment-wait";
 import { type CommentCommands, cellCommentApi, commentOfCell, createCommentCommands } from "./comments";
@@ -217,7 +218,9 @@ const cellBinding: EditorBinding<
     keepSelectionCallbacks(api);
     return beforeOpening(withoutCustomFunctions(api), () => {
       skipFontsForMeasuring(win);
-      mergeCellCommentChanges(win as CellWindow & CellCommentWindow, api);
+      const commentWindow = win as CellWindow & CellCommentWindow & SameCellWindow;
+      mergeCellCommentChanges(commentWindow, api);
+      joinCommentsOnSameCell(commentWindow);
     });
   },
   initialState: initialSheetState,

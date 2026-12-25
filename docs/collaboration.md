@@ -273,8 +273,8 @@ answers sorted by time once it is opened again.
 Two more things got in the way. In the text, presentation and PDF editors the engine drops someone else's change to
 a comment while an own one is not sent yet (`common/CollaborativeEditingBase.js` `private_AddOverallChange`). And in
 text documents, spreadsheets and presentations it refuses or takes back, without a word, a change to a comment whose
-lock someone else holds. Both are off for answers and resolving; deleting still asks for the lock. One refusal stays:
-in a presentation an answer is lost while someone else deletes its slide (`slide/Editor/Format/Presentation.js`
+lock someone else holds. Both are off for answers and resolving; deleting asks for the lock except in a spreadsheet.
+One refusal stays: in a presentation an answer is lost while someone else deletes its slide (`slide/Editor/Format/Presentation.js`
 `Document_Is_SelectionLocked`). Whoever deletes a comment also takes an answer with it that someone writes at the
 same moment.
 
@@ -290,6 +290,18 @@ and would take away an answer that came in meanwhile. A spreadsheet refuses no c
 undo waits for the relay the commands wait too: afterwards the engine sends only the undo and clears its history
 (`cell/model/CollaborativeEditing.js` `sendChanges`). A new comment does not wait: when the engine refuses it, the panel
 says so and keeps the text.
+
+A cell holds one comment, but two people can comment on the same empty cell at the same moment. The first to send
+keeps the comment, and the text of the second becomes an answer to it (`src/comment-same-cell.ts`). The second does
+that alone: a foreign comment on a cell whose own one is not sent yet came first, because everyone takes in the
+others' changes before sending ([One saves at a time](#one-saves-at-a-time)). It happens before the engine sends,
+unless the others' changes need a font not loaded yet: then the others see two for a moment. A comment that is moved
+or sorted onto the cell at that moment is treated the same way. In merged cells two comments can still meet, if one
+person merges them while the other comments.
+
+Adding and deleting a comment do not wait for the relay's lock either. For a new one the engine asks for one on its own
+new ID, which nobody else can hold: without an answer the text was lost, and with a late one a second try made a
+second comment. A deletion that waited came too late when the comment had become an answer meanwhile.
 
 ## Losing the connection { #losing-the-connection }
 
