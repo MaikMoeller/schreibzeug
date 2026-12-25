@@ -305,15 +305,16 @@ the same IDs.
 
 ## Typing while the engine is busy { #typing-while-the-engine-is-busy }
 
-In a shared text document or presentation the engine repeatedly takes no input for a moment and drops
+In a text document, presentation or spreadsheet the engine repeatedly takes no input for a moment and drops
 what is typed then:
 
 - **While it applies the others' changes**, until the fonts and images they need are loaded
-  (`common/CollaborativeEditingBase.js` `Apply_Changes`; `common/text_input2.js` `onKeyDown`). That is a
-  few milliseconds, but longer whenever someone picks a font not loaded yet or types a character that needs one.
-- **While it loads a font for a character typed**, such as the first „ or € in a text document or the first
-  日 in a presentation (`common/text_input2.js` `checkTextInput`). That happens to one person alone, too: every text
-  document and presentation is edited in a session.
+  (`common/CollaborativeEditingBase.js` `Apply_Changes`, in a spreadsheet `cell/model/Workbook.js`
+  `DeserializeHistory`, for fonts only; `common/text_input2.js` `onKeyDown`). That is a few milliseconds,
+  but longer whenever someone picks a font not loaded yet or types a character that needs one.
+- **While it loads a font for a character typed**, such as the first „ or € in a text document, 野 in a cell or the
+  first 日 in a presentation (`common/text_input2.js` `checkTextInput`, `common/libfont/character.js` `loadFonts`).
+  That happens to one person alone, too: each of these files is edited in a session.
 - **While it waits for a lock from the relay**, for example after Enter or “Bold”
   (`word/Editor/CollaborativeEditing.js` `OnEnd_CheckLock`): it holds its global lock until the answer,
   even if others' changes arrive in between.
@@ -322,7 +323,7 @@ what is typed then:
   the [save lock](#one-saves-at-a-time) first: usually a moment, but up to a minute if their engine hangs.
 
 In a presentation, letters and Backspace get through in the last two cases
-(`slide/Editor/Format/Presentation.js` `EnterText`); Enter and “Bold” do not.
+(`slide/Editor/Format/Presentation.js` `EnterText`); Enter and “Bold” do not. A spreadsheet takes input in both.
 
 A font that fails to load three times would block the engine for good: it reports `LoadingFontError` and goes on
 waiting. `packages/editor-core/src/engine-errors.ts` gives the font up until the file is opened again and lets
@@ -340,10 +341,19 @@ place or replace what is selected: clicks and taps (`held-presses.ts`), a search
 meanwhile, and commands that edit, such as “Bold” in the toolbar, do nothing: the engine refuses them. If
 the person has gone on to another field, the focus stays there.
 
+In a spreadsheet the engine does not refuse commands while it loads a font. A jump through the name box, switching
+sheets, a new sheet, the search, undo and redo, and inserting or deleting rows and columns wait the same way
+(`afterHeldInput`); other commands, such as “Bold”, do not. A click into the name box works at once, and
+one into the formula bar unless something still waits for the cell. Before a click into the sheet that waited, the
+sheet is scrolled back to where the person clicked (`held-view.ts`). In the formula bar the browser writes the text itself, and the engine takes all of it once the
+font is there. Only the key that ends the entry waits there, with everything typed after it, which after Enter or
+Tab goes into the next cell (`held-formula-bar.ts`).
+
 A text document holds the global lock in “Final”, “Original” and the preview of a mail merge, too, without
 asking the relay, until the person leaves them; nothing is held there. When the connection is lost or the
 engine only shows the document, as [after a failure](#when-an-engine-fails) or a [refused save](#one-saves-at-a-time), what waited is dropped and is
-not in the copy to download either.
+not in the copy to download either. One exception: if the connection is lost while a cell is open, text that only
+waited for its font, up to the first key such as Enter or click, still goes into that cell.
 
 Cutting and pasting are dropped meanwhile, as the engine does: both depend on the clipboard at the moment of
 the key, and handed over later they could bring its old content into the document. Copying takes its turn;
