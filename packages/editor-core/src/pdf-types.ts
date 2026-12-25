@@ -337,7 +337,9 @@ export interface PdfWindow extends EngineWindow {
     historydescription_Pdf_RemoveComment: number;
   };
   /** common/libfont: the font picker that finds a font for each character typed. */
-  AscFonts: { FontPickerByCharacter: { getFontsByString(text: string): void } };
+  AscFonts: {
+    FontPickerByCharacter: { getFontsByString(text: string): void; getFontBySymbol(char: number): string };
+  };
   /** pdf/src/defines.js, pdf/src/annotations/freeText.js */
   AscPDF: Record<`CAnnotation${PdfAnsweredKind}`, { prototype: PdfAnswered }> & {
     ANNOTATIONS_TYPES: Record<
