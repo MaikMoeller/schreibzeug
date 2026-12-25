@@ -48,20 +48,20 @@ it("keeps the bytes of a deleted file that is uploaded again while the collectio
       return blobs.remove(...args);
     },
   };
-  const removed = await collectBlobs(server.db, meanwhile, new Date());
+  const { blobsRemoved } = await collectBlobs(server.db, meanwhile, new Date());
 
   expect(again).toHaveLength(2);
   const read = await Promise.all(again.map(async (id) => (await call(`/api/files/${id}/content`)).text()));
   expect(read).toEqual(contents);
-  expect(removed).toBe(0);
+  expect(blobsRemoved).toBe(0);
 });
 
 it("still removes the unused blobs that are not stored again", async () => {
   const { blobs } = await deletedLongAgo(await server.signUp("Fort"), ["drei", "vier"]);
 
-  const removed = await collectBlobs(server.db, blobs, new Date());
+  const { blobsRemoved } = await collectBlobs(server.db, blobs, new Date());
 
-  expect(removed).toBeGreaterThanOrEqual(2);
+  expect(blobsRemoved).toBeGreaterThanOrEqual(2);
   const left = (await blobs.list()).map(({ sha256 }) => sha256);
   expect(left).not.toContain(sha256Of(encode("drei")));
   expect(left).not.toContain(sha256Of(encode("vier")));

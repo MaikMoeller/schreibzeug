@@ -13,9 +13,14 @@ export type BlobStore = {
    * answers whether it removed it. Storing the same bytes again races with the collection otherwise.
    */
   remove: (sha256: string, storedAt: Date) => Promise<boolean>;
+  /** The temporary files `put` leaves behind when the process ends before the rename, with their last write. */
+  temporaries: () => Promise<{ name: string; storedAt: Date }[]>;
+  removeTemporary: (name: string) => Promise<void>;
 };
 
 const SHA256 = /^[0-9a-f]{64}$/;
+/** What `put` names its temporary file (`.tmp-<uuid>`, in the root folder); nothing else is ever removed as one. */
+const TEMPORARY = /^\.tmp-[0-9a-f-]{36}$/;
 
 export const sha256Of = (bytes: Uint8Array): string => createHash("sha256").update(bytes).digest("hex");
 
@@ -111,6 +116,22 @@ export const createBlobStore = (dir: string): BlobStore => {
         await rm(target, { force: true });
         return true;
       });
+    },
+    temporaries: async () => {
+      const names = (await readdir(dir).catch(() => [] as string[])).filter((name) => TEMPORARY.test(name));
+      const listed = await Promise.all(
+        names.map((name) =>
+          stat(join(dir, name)).then(
+            ({ mtime }) => ({ name, storedAt: mtime }),
+            () => null, // renamed or removed meanwhile
+          ),
+        ),
+      );
+      return listed.filter((file) => file !== null);
+    },
+    removeTemporary: async (name) => {
+      if (!TEMPORARY.test(name)) throw new Error(`not a temporary file: ${name}`);
+      await rm(join(dir, name), { force: true });
     },
   };
 };

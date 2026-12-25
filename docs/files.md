@@ -78,6 +78,13 @@ blob's lock, the same one that storing holds: bytes stored again in between are 
 storing, not from thinning: the blob of an old version goes with the next collection, which is why
 the [backup](installation.md#backups) checks its blobs.
 
+Collection also removes the temporary files (`blobs/.tmp-…`) that a save leaves behind when the
+process ends between writing the bytes and renaming them (kill, out of memory, power failure). Only
+those last written more than an hour ago go, so a save that is still writing is never touched.
+Collection tries every blob and every file on its own: one that cannot be removed (for example a file
+of another owner after a restored backup) is logged by name with its error, together with the number
+removed, and the rest are still collected on that run.
+
 ### Who saved a version { #version-authors }
 
 Every version records the account that saved, created, uploaded, imported, copied or restored it
