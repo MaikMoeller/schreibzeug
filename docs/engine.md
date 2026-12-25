@@ -502,15 +502,24 @@ web app adds the position of the frame in the window and shows its own menu ther
 running source code that the AGPL requires (`src/editor/help-dialogs.tsx`).
 
 Cut, copy and paste from a menu go through the engine (`common/clipboard_base.js`
-`Button_Copy`, `Button_Cut`, `Button_Paste`), which uses the asynchronous Clipboard API; the frame allows
-this (`allow="clipboard-read; clipboard-write"`). The frame gets the focus first (`src/view.ts`): after a
-click in a menu it is on the page, and a browser lets only the document with the focus write. No element in the
-frame has the focus then, which `useReturnFocus` counts as lost and gives it back when the menu closes.
+`Button_Copy`, `Button_Cut`, `Button_Paste`). It copies and cuts with the asynchronous Clipboard API, which the frame
+allows (`allow="clipboard-read; clipboard-write"`), and pastes with `execCommand` (`isUseNewPaste`). The frame gets
+the focus first (`src/view.ts`): after a click in a menu it is on the page, and a browser lets only the document with
+the focus write. No element in the frame has the focus then, which `useReturnFocus` counts as lost and gives it back
+when the menu closes.
 
 If the browser refuses, as with paste, the entry answers with `false`, and the app tells you which keys you can
 use, like web-apps. The engine itself drops a refused write and deletes what was cut all the same (`Copy_New`,
 `Button_Cut`). `src/cut-after-write.ts` therefore holds back its deletion (`asc_SelectionCut`) until the browser
 has the content. This covers the menu entries, not Ctrl+X.
+
+When the browser refuses to paste, `Button_Paste` inserts what was last copied in the engine itself (`LastCopyBinary`)
+and still answers with `false`. If the clipboard holds something else by then, that is the wrong content; if not,
+whoever follows the hint has it twice (in a spreadsheet, Ctrl+V only overwrites the same cell). `src/view.ts`
+therefore hides that copy while the menu entry runs, so nothing changes in the document until Ctrl+V.
+A touchscreen is the exception (`ownCopy`): without a keyboard the menu is the only way to paste, so the engine's own
+last copy goes in, even if the clipboard holds something else by then. The hint appears when there is none, or when a
+PDF has no open field for the text. A protected sheet refuses without a word.
 
 Firefox and Safari can write this way too, but reject the engine's question for the `clipboard-write` permission
 (`Check_Copy_New`), and the engine then falls back to `execCommand`. In Firefox that copied the whole cell instead of
