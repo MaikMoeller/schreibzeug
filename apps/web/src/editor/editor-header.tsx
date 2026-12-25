@@ -120,8 +120,8 @@ const FileButtons = ({ ready, file, onDownload }: FileButtonsProps) => {
   );
 };
 
-const SaveButton = ({ disabled, onClick }: { disabled: boolean; onClick: () => void }) => (
-  <Button variant="primary" disabled={disabled} onClick={onClick}>
+const SaveButton = ({ onClick, ...state }: { disabled: boolean; busy: boolean; onClick: () => void }) => (
+  <Button variant="primary" onClick={onClick} {...state}>
     <Save size={15} />
     <ButtonLabel>{m.common_save()}</ButtonLabel>
   </Button>
@@ -223,7 +223,7 @@ export const EditorHeader = ({
               {toolsOpen ? <PanelTopClose size={18} /> : <PanelTopOpen size={18} />}
             </Button>
           </div>
-          {!readOnly && !document.failed && <SaveButton disabled={!ready || saving} onClick={save} />}
+          {!readOnly && !document.failed && <SaveButton disabled={!ready} busy={saving} onClick={save} />}
         </div>
       </div>
       {toolsOpen && (
