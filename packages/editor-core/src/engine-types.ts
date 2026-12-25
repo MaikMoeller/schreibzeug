@@ -1,3 +1,4 @@
+import type { CommentDocument, CommentMarkConstructor } from "./comment-place";
 import type { CursorLabelArgs, ForeignCursors } from "./cursor-labels";
 import type { HeaderFooterApi } from "./header-footer";
 import type { HeldInputApi, HeldInputFonts, TextInput } from "./held-input";
@@ -385,8 +386,12 @@ export interface WordEngineApi
    */
   WordControl: {
     m_oDrawingDocument: { ToRendererPart(noBase64: true, isPrint: boolean): Uint8Array };
-    /** word/Editor/Document.js `CDocument`, as far as a mail merge, the mobile view and pictures need it. */
+    /**
+     * word/Editor/Document.js `CDocument`, as far as a mail merge, the mobile view, comments and pictures
+     * need it.
+     */
     m_oLogicDocument: MailMergeDocument &
+      CommentDocument &
       PictureDocument & {
         /** Lays out the whole document now instead of on a timer (word/api.js asc_Print). */
         RecalculateAllAtOnce(isFromStart: boolean): void;
@@ -579,7 +584,10 @@ export interface WordWindow extends EngineWindow, HeldInputFonts {
   /** word/Editor/Paragraph/ComplexFields/types.js */
   AscWord: { fieldtype_MERGEFIELD: number };
   /** common/Scrolls/mobileTouchManagerBase.js: how a finger scrolls the pages (paint-loop.ts). */
-  AscCommon: EngineWindow["AscCommon"] & { CMobileDelegateEditor?: MobileScrollDelegate };
+  AscCommon: EngineWindow["AscCommon"] & {
+    CMobileDelegateEditor?: MobileScrollDelegate;
+    ParaComment: CommentMarkConstructor;
+  };
 }
 
 /** A field of the document (word/Editor/Field.js `ParaField`). */
