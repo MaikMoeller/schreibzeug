@@ -1,3 +1,4 @@
+import type { CollaborativeUndo, SendingHistory } from "./blocked-undo";
 import type { FontLoadingApi } from "./cell-fonts";
 import type { BarCursorEditor, CellTextEditor } from "./cell-text";
 import type { CommentWindow } from "./comment-changes";
@@ -12,7 +13,7 @@ import type { LayoutApi, ParagraphSpacing, SectionProps } from "./layout";
 import type { HyperlinkProps, LinkApi, SelectedObject } from "./links";
 import type { EngineHighlight, MarkingApi } from "./marking";
 import type { MobileScrollDelegate, PaintLoop } from "./paint-loop";
-import type { GlobalLock } from "./relay-lock";
+import type { GlobalLock, StepHistory } from "./relay-lock";
 import type { DisplayModes, RevisionTypes } from "./review";
 import type {
   DesignApi,
@@ -291,7 +292,15 @@ export interface EngineApiBase<Events extends CommonEventArgs> {
   asc_setDocInfo(info: EngineDocInfo): void;
   asc_getEditorPermissions(): void;
   /** common/docscoapi.js CDocsCoApi: the participants the relay announced. */
-  CoAuthoringApi: { getParticipantName(id: string): string; askLock(...args: unknown[]): void };
+  CoAuthoringApi: {
+    getParticipantName(id: string): string;
+    askLock(...args: unknown[]): void;
+    unSaveLock(): void;
+  };
+  /** common/apiBase.js: Das nächste Speichern nimmt die letzte eigene, schon gesendete Änderung zurück. */
+  forceSaveUndoRequest?: boolean;
+  /** common/apiBase.js `_autoSave`: alle 40 ms, solange nichts gesendet wird. */
+  _autoSaveInner(): void;
   /** common/apiBase.js: ob sie lädt oder eine Aktion läuft; Speichern zählt nicht. */
   isLongAction(): boolean;
   asc_LoadDocument(): void;
@@ -559,7 +568,9 @@ export interface EngineWindow extends Window {
      * common/CollaborativeEditingBase.js: the others' cursors in a shared document (cursor-labels.ts), and
      * whether the engine waits for an answer about locks (pasting.ts; the spreadsheet always says no).
      */
-    CollaborativeEditing?: ForeignCursors & GlobalLock;
+    CollaborativeEditing?: ForeignCursors & CollaborativeUndo;
+    /** Der Verlauf des Dokuments; im PDF wechselt er mit dem Feld, in dem jemand schreibt. */
+    History: SendingHistory & StepHistory;
     align_Right: number;
     align_Left: number;
     align_Center: number;

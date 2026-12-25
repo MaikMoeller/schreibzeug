@@ -1,3 +1,4 @@
+import type { SendingHistory } from "./blocked-undo";
 import type { PdfCommentWindow } from "./comment-changes";
 import type { PdfScriptAction } from "./document-scripts";
 import type {
@@ -114,9 +115,10 @@ export interface PdfFile {
 }
 
 /** Ein Verlauf der Engine (word/Editor/History.js, pdf/src/history/history.js). */
-export interface PdfHistory {
+export interface PdfHistory extends SendingHistory {
   /** Hält eine Änderung fest; `Type` ist ihre Art (common/HistoryCommon.js historyitem_…). */
   Add(change: { Type: number }): void;
+  Points: unknown[];
   /** Der letzte Schritt, der noch gilt; -1 ohne einen. */
   Index: number;
   Can_Undo(): boolean;
