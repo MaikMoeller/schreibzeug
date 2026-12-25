@@ -42,6 +42,7 @@ import {
 } from "./pdf-state";
 import type { PdfEngineApi, PdfEventArgs, PdfFile, PdfWindow } from "./pdf-types";
 import { canWriteWhereTapped, isTyping } from "./pdf-typing";
+import { readDespiteUnreadable, saveDespiteUnreadable } from "./pdf-unreadable";
 import { keepPagesVisible, resizePdf } from "./pdf-zoom";
 import { createPdfFindCommands, type FindCommands } from "./search";
 import { removePdfShortcuts } from "./shortcuts";
@@ -294,6 +295,7 @@ const pdfBinding: EditorBinding<PdfWindow, PdfEventArgs, PdfEngineApi, PdfState,
       readForeignReplies(win);
       repairShapes(win);
       prepareNotes(win);
+      readDespiteUnreadable(win);
       finishFailedActions(win, api);
       resetKnownFields(win);
     });
@@ -370,6 +372,7 @@ const pdfBinding: EditorBinding<PdfWindow, PdfEventArgs, PdfEngineApi, PdfState,
     undoBehindField(win, api.getPDFDoc());
     recordOnlyOwnSteps(api.getPDFDoc());
     removeCommentsInFile(win, api);
+    saveDespiteUnreadable(win, api);
     api.asc_showComments();
     api.Resize();
     api.zoomFitToWidth();
