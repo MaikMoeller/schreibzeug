@@ -29,7 +29,8 @@ a whole PDF and a new version on the server, as with Office files. A PDF without
 changes is saved as it is. Saving leaves the form field or text box being typed into (`CHtmlPage.Save` →
 `BlurActiveObject`), so while a form's text field or combo box or a text box annotation is active for
 typing (`isTyping`), this person's editor does not save on its own; it saves once the field or box is
-left. “Save” and Ctrl+S save at once and end the typing; a word that an input method has not confirmed yet is
+left. “Save” and Ctrl+S do not wait for that and end the typing, once the font of the text is there
+([Copying and pasting](#copying)); a word that an input method has not confirmed yet is
 taken over first (`finishWordBeforeSave` in `src/pdf-keyboard.ts`). With two people, the engine does not
 take over a word from an input method, confirmed or not, when a form field is left; `keepComposedWord` has
 it entered like typed text, as with one person. While the engine waits for the relay, or when
@@ -584,6 +585,14 @@ anything between them (`pdf/src/document.js` `InsertContent`) and mostly loses H
 - **In a single-line field and a text box** the engine turns each into a space.
 - **While fonts load** the engine takes no keys, so Tab cannot send the text into the next field.
 
+The engine enters typed or pasted text only once its font is there (`common/text_input2.js` `checkTextInput`,
+`word/api.js` `pre_Paste`). Saving leaves the field, and text that came later found none and was lost, while the
+status said "Gespeichert". So saving, downloading and printing first wait for the font while a field or text box is
+open (`textArrived` in `src/pdf-typing.ts`). If it does not come within 30 seconds, they fail with a message instead:
+the field stays open and still gets its text. A font that fails to load is given up after three attempts, and the text
+is entered without it. Whoever leaves the document meanwhile waits five more seconds; then the rest is saved without the
+text. A paste the engine puts off until the page is drawn counts as well (`postponedPastes`). Clicking into another field during the wait still puts the text there (#631).
+
 ## Together { #together }
 
 Several people edit a PDF at the same time, like an Office file: the PDF view opens
@@ -769,6 +778,8 @@ engine draws, waits for the relay or has no connection.
 with two people, and with two people also a confirmed one. `e2e/pdf-composed-word.spec.ts` replaces a
 value with such a word, exceeds the length of a field, cancels the word, and writes one
 after the undo of a note.
+`e2e/pdf-save-fonts.spec.ts` saves while the font of typed or pasted text still loads, in a form field and a
+text box, alone and with two people, with a font that does not load, and when someone leaves while it hangs.
 `e2e/pdf-lines.spec.ts` types across the first line break in a field and the
 first space in one that does not scroll, while fonts load slowly, `e2e/pdf-search.spec.ts` finds text with
 Ctrl+F and goes from match to match.
