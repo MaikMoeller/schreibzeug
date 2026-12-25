@@ -99,6 +99,11 @@ this does not happen on every open and does not hold up the first open:
   x2t.js `createWasm`), not as bytes (`wasmBinary`): it is compiled as it arrives, and Chromium
   keeps the compiled code in the cache next to the file, so the next open does not compile 35 MB
   again.
+- **No fonts just for measuring.** For every space the engine also works out the width it has beside East Asian
+  text. It measures two characters for that (`word/Editor/Paragraph/TextShaper.js` `getEastAsiaEnWidth`) and, if
+  the font lacks them, notes two Korean fonts to load, 18 MB. They came with the next missing font, in a PDF form
+  with the first space. In all four editors `skipFontsForMeasuring` (`src/fallback-fonts.ts`) measures without
+  noting a font, unless it is loaded already; Korean text still gets its own.
 
 Measured with a phone viewport, 20 Mbit/s and 4x CPU throttling (a short text document,
 the production build): the first open after a few seconds in the file list takes 2.7 s instead of
@@ -1337,6 +1342,7 @@ E2E specs run the real engine in Chromium:
 | `e2e/word-roundtrip.spec.ts` | a .docx, opened and saved again, with content, images, comments and formatting |
 | `e2e/word-formatting.spec.ts`, `e2e/word-menus.spec.ts` | the text editor's toolbar and menus: formatting, lists, layout, headers, footnotes, breaks |
 | `e2e/pasted-pictures.spec.ts`, `e2e/prepared-clipboard.spec.ts`, `e2e/paste-in-progress.spec.ts`, `e2e/paste-late-lock.spec.ts`, `e2e/paste-interrupted.spec.ts` | pasting and dropping images in the text, presentation and spreadsheet editors, also from a clipboard nobody can trust, and what happens while the images are on their way |
+| `e2e/fallback-fonts.spec.ts` | that a space makes no editor ask for Korean fonts (in a spreadsheet: in a text box), that Korean text gets its own, and that a space beside it keeps its width |
 | `e2e/comments.spec.ts`, `e2e/comment-anchors.spec.ts`, `e2e/review.spec.ts` | comments with replies, resolving and deleting, their place where no text is; tracked changes |
 | `e2e/comment-refused.spec.ts`, `e2e/comment-refused-reason.spec.ts`, `e2e/comment-protected-sheet.spec.ts` | a comment the engine refuses: in a locked paragraph or content control, while the engine is held or the connection is lost, on a protected sheet |
 | `e2e/comment-occupied.spec.ts` | a second comment on a cell that has one |
