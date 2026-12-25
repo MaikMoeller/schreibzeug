@@ -1,4 +1,4 @@
-import { columnsOf, linesFromTable, real } from "./document-lines";
+import { columnsOf, isGrossPrice, linesFromTable, real } from "./document-lines";
 import { type DraftParty, type DraftSeller, isIban, type UncheckedDraft } from "./draft";
 import { addDays, DATE_PATTERN, parseDate, parseMoney } from "./german";
 import { statedRate } from "./stated-rate";
@@ -195,7 +195,10 @@ export const draftFromDocument = (document: DocumentText): DocumentPrefill => {
       const columns = columnsOf(rows[0] ?? []);
       if (!columns) return undefined;
       const rate = smallBusiness ? -1 : columns.rate;
-      return linesFromTable(rows.slice(1), { ...columns, rate }, taxRate);
+      // Ohne Umsatzsteuer ist brutto gleich netto.
+      const isGross = !smallBusiness && isGrossPrice(columns, all);
+      const gross = smallBusiness ? -1 : columns.gross;
+      return linesFromTable(rows.slice(1), { ...columns, rate, gross, isGross }, taxRate);
     }) ?? [];
 
   const totalLine = all.filter((text) => TOTAL.test(text)).at(-1);

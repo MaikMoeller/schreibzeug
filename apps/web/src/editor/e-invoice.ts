@@ -1,6 +1,6 @@
 import {
   lineAmount,
-  type PriceConflict,
+  type OpenPrice,
   type TaxMode,
   type UncheckedDraft,
   type UncheckedLine,
@@ -27,7 +27,7 @@ export type LineForm = {
   unitPrice: string;
   taxRate: string;
   /** Warum der Preis aus dem Dokument nicht übernommen ist; gilt, solange das Feld leer ist. */
-  conflict?: PriceConflict | undefined;
+  openPrice?: OpenPrice | undefined;
 };
 
 export type PartyForm = {
@@ -120,11 +120,17 @@ export const formFromDraft = (draft: UncheckedDraft): InvoiceForm => ({
     unit: line.unit,
     unitPrice: textOf(line.unitPrice, priceText),
     taxRate: textOf(line.taxRate, rateText),
-    conflict: line.conflict,
+    openPrice: line.openPrice,
   })),
 });
 
 const optional = (value: string) => (value.trim() === "" ? undefined : value.trim());
+
+/** Gilt, solange das Feld leer ist; ohne Umsatzsteuer (§ 19 UStG) gibt es kein Brutto. */
+const openPriceOf = ({ unitPrice, openPrice }: LineForm, taxMode: TaxMode) =>
+  unitPrice.trim() !== "" || (taxMode === "small-business" && openPrice?.reason === "gross")
+    ? undefined
+    : openPrice;
 
 /** The draft the form describes; text that is no number stays open, which the checks then name. */
 export const draftFromForm = (form: InvoiceForm): UncheckedDraft => ({
@@ -162,7 +168,7 @@ export const draftFromForm = (form: InvoiceForm): UncheckedDraft => ({
     unit: line.unit,
     unitPrice: soleNumber(line.unitPrice, parseExact),
     taxRate: form.taxMode === "small-business" ? 0 : soleNumber(line.taxRate, parseRate),
-    conflict: line.unitPrice.trim() === "" ? line.conflict : undefined,
+    openPrice: openPriceOf(line, form.taxMode),
   })),
   taxMode: form.taxMode,
 });
