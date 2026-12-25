@@ -15,6 +15,7 @@ import type { FallbackFontWindow } from "./fallback-fonts";
 import type { PdfActionClasses, PdfActionQueue } from "./pdf-action-types";
 import type { PdfAnnotation, PdfAnnotationClasses, PdfClickedAnnotation } from "./pdf-annotation-types";
 import type { PdfAnnotationInfo, PdfReadingClasses } from "./pdf-note-types";
+import type { PdfField, PdfQuad, PdfThumbnails } from "./pdf-place-types";
 import type { PdfPages, PdfRenderer } from "./pdf-renderer-types";
 import type { ResizeApi } from "./pdf-zoom";
 
@@ -83,7 +84,7 @@ export interface PdfViewer extends PdfPages {
   afterPaintCallbacks: () => void;
   file: PdfFile;
   /** Die Vorschau der Seiten (pdf/src/thumbnails.js); `isInFocus`, wenn Tasten dort gelten. */
-  thumbnails?: { isInFocus: boolean };
+  thumbnails?: PdfThumbnails;
   /** Ob gerade Anmerkungen eingelesen werden; solange meldet die Engine keine neuen Kommentare. */
   IsOpenAnnotsInProgress: boolean;
   /** Ob die Maustaste auf den Seiten gedrückt ist. */
@@ -106,6 +107,8 @@ export interface PdfFile {
     noCache: boolean,
     background: number,
   ): HTMLCanvasElement | null;
+  /** Die Zeilen des markierten Texts je Seite, als vier Ecken mit x und y. */
+  getSelectionQuads(): Array<{ page: number; quads: PdfQuad[] }>;
 }
 
 /** Ein Verlauf der Engine (word/Editor/History.js, pdf/src/history/history.js). */
@@ -141,6 +144,8 @@ export type MousePosition = { X: number; Y: number };
 /** The PDF document behind the editor (pdf/src/document.js `CPDFDoc`). */
 export interface PdfDocument {
   Viewer: PdfViewer;
+  /** Alle Formularfelder, durch die Tab führt. */
+  widgets: readonly unknown[];
   GetActionsQueue(): PdfActionQueue;
   /** Das Formularfeld mit diesem Namen, falls es eines gibt. */
   GetField(name: string): object | null | undefined;
@@ -181,18 +186,7 @@ export interface PdfDocument {
    * es ausgefüllt wird (pdf/src/forms/base/base.js). `IsPassword` haben nur Textfelder
    * (pdf/src/forms/text.js).
    */
-  activeForm: {
-    IsInForm(): boolean;
-    GetType(): number;
-    IsPassword?(): boolean;
-    /** Ob beim Verlassen zu übernehmen ist, was im Feld steht (pdf/src/forms/base/base.js). */
-    IsNeedCommit(): boolean;
-    /** Zeigt wieder den Wert des Felds; danach ist nichts mehr zu übernehmen. */
-    UndoNotAppliedChanges(): void;
-    SetNeedCommit(isNeeded: boolean): void;
-    /** Nur in Textfeldern und Auswahlfeldern zum Tippen. */
-    canBeginCompositeInput(): boolean;
-  } | null;
+  activeForm: PdfField | null;
   /** Die Anmerkungen aller Seiten; `GetApIdx` ist ihre Nummer in der Datei (`AP.i`), undefined bei neuen. */
   annots: Array<{ _contents?: string | null | undefined; GetApIdx(): number | undefined }>;
   /** Die Anmerkung, in die geklickt wurde oder die eben entstand, falls eine. */
@@ -234,6 +228,8 @@ export interface PdfEngineApi extends EngineApiBase<PdfEventArgs>, CommentApi, V
   /** common/apiBase.js: marks all matches, or takes the marks away. */
   asc_selectSearchingResults(show: boolean): void;
   getPDFDoc(): PdfDocument;
+  /** pdf/api.js: meldet ein Kontextmenü (`asc_onContextMenu`) an diesem Punkt der Ansicht. */
+  sync_ContextMenuCallback(data: { Type: number; X_abs: number; Y_abs: number }): void;
   getDocumentRenderer(): PdfRenderer;
   /** Beginn und Ende eines Worts mit einer Eingabemethode oder Bildschirmtastatur (pdf/api.js). */
   Begin_CompositeInput(): void;
@@ -329,7 +325,7 @@ export interface PdfWindow extends EngineWindow {
     c_oAscStrokeType: { STROKE_COLOR: number };
     /** common/commonDefines.js `c_oDashType` */
     c_oDashType: { solid: number };
-    c_oAscPdfContextMenuTypes: { Thumbnails: number };
+    c_oAscPdfContextMenuTypes: { Common: number; Thumbnails: number };
     /** word/apiDefines.js, das der PDF-Editor mitbenutzt (configs/word.json) */
     c_oAscDocumentShortcutType: Record<PdfShortcut, number>;
     /** common/commonDefines.js */
@@ -353,6 +349,8 @@ export interface PdfWindow extends EngineWindow {
   AscPDF: PdfAnnotationClasses & {
     /** pdf/src/defines.js: die Felder mit Text zum Tippen. */
     FIELD_TYPES: { text: number; combobox: number };
+    /** pdf/src/document.js: ein Punkt einer Seite, ab der Ecke der Ansicht. */
+    GetGlobalCoordsByPageCoords(x: number, y: number, page: number): { X: number; Y: number };
     CPDFDoc: {
       prototype: PdfDocument & {
         /** pdf/src/document.js: liest die Anmerkungen einer geöffneten oder angehängten Datei ein. */

@@ -2,6 +2,7 @@ import { commentEvents } from "./comment-state";
 import { waitForUnlock } from "./comment-wait";
 import { type CommentAuthor, type CommentCommands, createCommentCommands } from "./comments";
 import type { CommentApi } from "./engine-types";
+import { leaveThumbnails } from "./pdf-context-menu";
 import { commentsOfDocument } from "./pdf-history";
 import type { NotePage } from "./pdf-note-page";
 import { newNoteEntry } from "./pdf-notes";
@@ -43,6 +44,11 @@ export const pdfCommentApi = (api: Pick<PdfEngineApi, "getPDFDoc">, calls: Comme
     const id = calls.asc_addComment(data);
     if (annotation && wasEmpty && annotation.GetContents()) pdf.CheckComment(annotation);
     return id;
+  },
+  // Nach dem Sprung gilt die Seite, nicht mehr die Vorschau; das merkt die Engine nicht (pdf/src/document.js GoToAnnot).
+  asc_selectComment: (id) => {
+    leaveThumbnails(api);
+    calls.asc_selectComment(id);
   },
 });
 

@@ -17,6 +17,7 @@ import { finishFailedActions, pdfLinkOpens, resetKnownFields } from "./pdf-actio
 import { scrollOnlyWhileMarking } from "./pdf-autoscroll";
 import { type PdfColor, rgbOf } from "./pdf-color";
 import { createPdfComments, type PdfCommentCommands, pdfCommentEvents } from "./pdf-comments";
+import { leaveThumbnails, listenForPdfKeys } from "./pdf-context-menu";
 import { guardCopy } from "./pdf-copy";
 import { recordOnlyOwnSteps, undoBehindField } from "./pdf-history";
 import { finishWordOnTouch, keepWords, openKeyboardInFields, takeInputOutOfCanvas } from "./pdf-keyboard";
@@ -178,7 +179,10 @@ export const createPdfCommands = (
     startTool(win, api, tool, color);
     dispatch({ type: "tool", value: tool });
   },
-  addTextBox: () => api.AddFreeTextAnnot(win.AscPDF.FREE_TEXT_INTENT_TYPE.freeText),
+  addTextBox: () => {
+    leaveThumbnails(api);
+    api.AddFreeTextAnnot(win.AscPDF.FREE_TEXT_INTENT_TYPE.freeText);
+  },
   applyRedactions: () => api.ApplyRedact(),
   hasRedactions: () => api.HasRedact(),
   undo: () => api.Undo(),
@@ -360,6 +364,7 @@ const pdfBinding: EditorBinding<PdfWindow, PdfEventArgs, PdfEngineApi, PdfState,
   contentReady: (api, win) => {
     api.asc_setRestriction(win.Asc.c_oAscRestrictionType.View);
     removePdfShortcuts(api, win.Asc);
+    listenForPdfKeys(win, api);
     preloadTypingFonts(win, api);
     // Die Engine beginnt mit der Hand (pdf/src/viewer.js onDocumentReady, setMouseLockMode), Schreibzeug mit
     // „Auswählen“ (initialPdfState). Nur zum Ansehen gibt es kein Werkzeug, mit dem man umschalten könnte.

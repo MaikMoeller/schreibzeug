@@ -37,6 +37,8 @@ limits that are described below.
   unfolds them. From there Tab leads to *Save*, and Shift+Tab to the buttons before it, the file name and *Back*.
   After F6, and in a context menu opened with a key, the focus ring always shows, even if the mouse was
   used before.
+- **Shift+F10 and the menu key** open the context menu in every editor, where the cursor, the cell or the
+  selection is; the first item has the focus, and Escape leads back into the document.
 - **The sheet tabs** of a spreadsheet are one Tab stop, on the sheet in view, as the
   [ARIA tabs pattern](https://www.w3.org/WAI/ARIA/apg/patterns/tabs/) with manual activation has it: left and right,
   Home and End go along the tabs, Enter or Space switches to the sheet (`src/sheets/sheet-tabs.tsx`). If someone else
