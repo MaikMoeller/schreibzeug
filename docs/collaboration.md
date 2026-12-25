@@ -70,10 +70,7 @@ get the log (`src/collab/joining.ts`).
 - If several lose access at the same moment, those who wait go first (`waitingFirst`). Otherwise the
   first editor's leaving would let them in, and they would get the log.
 
-In a spreadsheet, one case is still open: when someone joins right after an undo, entries saved earlier can be
-missing for whoever opens the file later, and from the file.
-
-Two more gaps are left, both only when a connection breaks at the wrong moment. Nobody is told, and the copies differ:
+Two gaps are left, both only when a connection breaks at the wrong moment. Nobody is told, and the copies differ:
 
 - The first editor's answer is lost on its way. The engine has already forgotten what it was taking back
   (`word/Editor/History.js` `RemovePointsByDeleteIndex`) and, once it is back, answers without a `deleteIndex` (seen in a text document): the
@@ -118,8 +115,8 @@ in the form `DocService/sources/DocsCoServer.js` uses:
 | `auth` with `sessionId` | a reconnection, see below. |
 | `isSaveLock` | to the sender `saveLock: false` if it may send now, `true` if someone else is saving: the engine asks again on its own. See [One saves at a time](#one-saves-at-a-time). |
 | `unSaveLock` | gives the save lock back; `unSaveLock` (-1) to the sender. |
-| `saveChanges` | to the others `saveChanges` with the new changes; to the sender `releaseLock` with the locks the save gave back, then `unSaveLock` (or only `savePartChanges` for part of a longer save). DocsCoServer leaves out that `releaseLock`: a `getLock` answer crossing the save names the sender's lock again, and the engine then refuses the sender's next Enter in that paragraph. A save too late gets error 4004 instead, and the others get nothing ([One saves at a time](#one-saves-at-a-time)); one sent again after a minute without an answer (`reSave` 1) is ignored, because the first one has arrived. `deleteIndex` cuts the log there first: the engine takes back changes it has already sent, after an undo, or sends them again after a reconnect. The others first get a `saveChanges` without changes and with the shorter length, because a viewer's engine takes back only after it has added the changes of a message (`common/docscoapi.js` `_updateChanges`). See [Undo after a save](#undo-after-a-save). |
-| `getLock` | all locks to everyone. The editor's rule decides (`src/collab/locks.ts`, ported from `_checkLockWord`, `_checkLockExcel`, `_checkLockPresentation`): text refuses nothing, but a block keeps its holder, and the engine of anyone else reads that as a refusal (`common/docscoapi.js` `_onGetLock`); spreadsheets refuse ranges that overlap someone else's on the same sheet, presentations the same slide or the same object. A refused engine hears so at once, see [Two people in one cell](#two-in-one-cell). A question that would need more than a million comparisons, or that would make the locks of a session larger than 16 MiB, is refused (`MAX_COMPARISONS`, `MAX_LOCK_BYTES`). |
+| `saveChanges` | to the others `saveChanges` with the new changes; to the sender `releaseLock` with the locks the save gave back, then `unSaveLock` (or only `savePartChanges` for part of a longer save). DocsCoServer leaves out that `releaseLock`: a `getLock` answer crossing the save can name the sender's lock again, and the engine then refuses the sender's next Enter in that paragraph. A save too late gets error 4004 instead, and the others get nothing ([One saves at a time](#one-saves-at-a-time)); one sent again after a minute without an answer (`reSave` 1) is ignored, because the first one has arrived. `deleteIndex` cuts the log there first: the engine takes back changes it has already sent, after an undo, or sends them again after a reconnect. The others first get a `saveChanges` without changes and with the shorter length, because a viewer's engine takes back only after it has added the changes of a message (`common/docscoapi.js` `_updateChanges`). See [Undo after a save](#undo-after-a-save). |
+| `getLock` | to everyone the locks on the blocks asked for, with their holders. DocsCoServer sends all locks each time; the engine only adds what it hears (`common/docscoapi.js` `_onGetLock`), and whoever joins gets them all with `auth`. The editor's rule decides (`src/collab/locks.ts`, ported from `_checkLockWord`, `_checkLockExcel`, `_checkLockPresentation`): text refuses nothing, but a block keeps its holder, and the engine of anyone else reads that as a refusal (`common/docscoapi.js` `_onGetLock`); spreadsheets refuse ranges that overlap someone else's on the same sheet, presentations the same slide or the same object. A refused engine hears so at once, see [Two people in one cell](#two-in-one-cell). A question that would need more than a million comparisons, or that would make the locks of a session larger than 16 MiB, is refused (`MAX_COMPARISONS`, `MAX_LOCK_BYTES`). |
 | `unLockDocument` | cuts the log at `deleteIndex` (an undo not sent yet when someone else joins), but never someone else's changes ([One saves at a time](#one-saves-at-a-time)); with `releaseLocks` `releaseLock` to the sender and the others; with `isSave` `unSaveLock` (-1) to the sender, which waits for it before sending again. |
 | `cursor` | the cursor to the others. |
 | `close` | the person takes no further part, as after a disconnect; the socket stays open. |
@@ -510,6 +507,25 @@ outside the table, the error still comes, and the person who undid sees the remo
 changes; no text is lost. If the cursor ends up in a cell that a vertically merged one covers, it moves to the
 visible one, or nobody would see what is typed next.
 
+With several people, "Undo" takes back only the person's own changes: the engine keeps everyone's changes in one shared
+history and remembers where in it its own ones are (`common/collaborativeHistory.js` `OwnRanges`). But if someone
+undoes alone what the engine has already sent, it does not keep up with the [cut log](#undo-after-a-save):
+
+- With the next save it shortens the history but not the places of its own changes. When someone else joined and
+  typed, their text took those places, and the next undo deleted it for everyone.
+- When someone joins before that save (`common/apiBase.js` `_unlockDocument`), it shortens neither, and the next undo
+  took back once more what was already undone.
+
+So `packages/editor-core/src/own-changes.ts` shortens both to the length of the log first.
+
+In a PDF with an open field the engine writes to a history of its own and looked there for what is left to undo when
+someone joins. The cut came only with the next save, too late for the other person's copy.
+`packages/editor-core/src/pdf-history.ts` has it look in the document's history.
+
+In a spreadsheet the engine also cut the log a second time after someone joined, down to where the person had started
+alone (`cell/model/History.js` `RemovePointsByDeleteIndex` keeps `SavedIndex`). Whoever came next opened the file
+without it. `own-changes.ts` clears that index, as a text document does itself.
+
 ## When an engine fails { #when-an-engine-fails }
 
 After an error it did not catch, an engine leaves the session on its own
@@ -550,6 +566,12 @@ for good and stays in view mode, with download still possible. The server accept
 WebSocket messages up to 8 MiB (`maxPayloadLength` in `main.ts`) and closes the socket on
 a larger one; the engine splits its changes into messages of about 1.5 MiB
 (`common/docscoapi.js` `websocketMaxPayloadSize`).
+
+All sessions share one process, so the relay counts how long the messages of each account take
+(`src/collab/turns.ts`). An account may use one second at once and a quarter of the time in the long run;
+beyond that its messages wait, in order across all its connections, and those of others go first. Nothing
+is refused for it. If more than 64 MiB of one account's messages are waiting, the relay closes the
+connection. An engine does not get there: it sends the next part of a save only after the answer to the last.
 
 Saving works as without collaboration: the editor converts its copy to .docx and
 saves it as a new version. All copies normally have the same content, so one person's save
@@ -781,10 +803,11 @@ while writing, `collab-journal-angriff.test.ts` attacks on the written log,
 `collab-journal-budget.test.ts` the memory budget on start, `collab-journal-migration.test.ts` sessions
 from before migration 0012, `collab-restart.test.ts` saves after a
 restart,
-`collab-refused-lock.test.ts` what a refused engine hears,
+`collab-refused-lock.test.ts` what a refused engine hears, `collab-many-locks.test.ts` very many locks,
+`collab-turns.test.ts` how accounts share the server's time,
 `collab-shifted-lock.test.ts` locks after rows and columns moved,
 `packages/editor-core/test` the channel, the socket stand-in, the counting of saves, the held input, an undo
-that comes too early and changes to comments.
+that comes too early, the shared history after an undo and changes to comments.
 `e2e/comments-together.spec.ts` has two people answer and resolve the same comment in every editor,
 `e2e/comments-undone.spec.ts` undoes an answer meanwhile.
 `e2e/save-order.spec.ts` lets two and three people type lines at the same time, each in their own
@@ -792,6 +815,9 @@ browser, and compares all copies and the file.
 `e2e/undo-save.spec.ts` undoes a saved change in every editor and counts the versions, also with as
 much typed again, with a redo, right after saving by hand, before the engine was allowed to send, while
 a save is running and with two people, and compares the copies when someone joins right after an undo.
+`e2e/undo-others.spec.ts` undoes a saved change alone, has someone else join and write, and undoes everything left, in
+every editor: what the other person wrote has to stay. In a spreadsheet a third person who joins then has to see
+what was written before the undo.
 `e2e/save-once.spec.ts` counts the versions after a job of the assistant and after typing and saving
 at once, and checks that nothing is lost when someone keeps typing, also into the next PDF field or
 cell, leaves right after saving, the relay does not answer, or someone else's change arrives during the
