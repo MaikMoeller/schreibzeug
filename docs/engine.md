@@ -883,7 +883,8 @@ with the keyboard, otherwise into the document through the same `focus()`. A but
 does not get it back: the space bar would press it again instead of typing. web-apps, too, returns to the
 document after a dialog (`documenteditor/main` `Main.js`, `onEditComplete`). The browser does none of this
 for a `<dialog>` opened from the frame, and a menu entry is gone by then. `useReturnFocus`
-(`apps/web/src/ui/return-focus.tsx`) does it for all of them, and only while a document is open; the
+(`apps/web/src/ui/return-focus.tsx`) does it for all of them, and only while a document is open (the menu
+bar's clicked button lets go of the focus while it still loads, too, see below); the
 editor registers its `focus()` with `useDocumentFocus`. Someone who clicked into the document while the
 search bar was open also ends up there.
 
@@ -908,10 +909,18 @@ the browser does not tell the page that it closed.
 The engine also takes the focus on its own: at the end of loading (`common/text_input2.js`,
 `InitBrowserInputContext`) and whenever it wants keys again (`setInterfaceEnableKeyEvents`). A modal
 `<dialog>` makes the page behind it inert, but not the document in the frame, which would get what is typed
-unseen. So `leaveFocusToDialog` (`src/frame.ts`) makes `focus()` on the frame's elements do nothing while a modal
-dialog is open over it; once that closes, the focus goes back as after any dialog. If it closes while
-the document still loads, `useDocumentFocus` gives the document the focus once it is there, except on a touch
-screen: for a PDF the engine takes the focus only before the pages are there, when the dialog may still be open.
+unseen. So `leaveFocusInUse` (`src/frame.ts`) makes `focus()` on the frame's elements do nothing while a modal
+dialog is open over it; once that closes, the focus goes back as after any dialog.
+
+While the document loads, `focus()` also does nothing when something else is in use: a field such as the file
+name (which would be saved half typed), an open menu, or Kontext's page around the frame. `loaded()` of the frame
+ends this once the document is open, because from then on menus and the toolbar give the focus to the document on
+purpose. If the dialog closes, the field is left or a menu opened with the mouse closes while the document still
+loads, `useDocumentFocus` gives the document the focus once it is there, unless something else in the app has it by
+then (such as the button that opened the dialog) or on a touch screen: for a PDF the engine takes it only before the
+pages are there, when something may still have been in use. In Kontext's frame, another browser tab in front looks
+the same as Kontext's page in use; if the document finishes loading then, it gets the focus when the person comes back
+to the frame and nothing else there has it.
 
 In Kontext's frame nothing gets the focus while the person is on Kontext's page. On a
 touch screen (`pointer: coarse`) the document only gets the focus after Escape, which takes a real keyboard; otherwise
