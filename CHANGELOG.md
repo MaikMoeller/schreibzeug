@@ -7,6 +7,10 @@ installers: the [releases](https://github.com/Speicherstadt/schreibzeug/releases
 
 ## Unreleased
 
+- **Several font sizes selected**: "Schrift vergrößern" and "Schrift verkleinern" change each size on its
+  own in text documents and presentations, in steps (11, 12, 14 …), and the toolbar shows "–". Before, all
+  of the text got the same size.
+
 ## 0.1.40 – 2026-12-25
 
 - **Editing together**: what you type while someone else edits the same document or presentation is no
