@@ -915,6 +915,12 @@ x2t skips a missing image. `media/` also holds the file's embedded objects, vide
 without an error. If one of those, or a picture in another format (SVG, EMF, WMF, WebP), cannot be read, nothing is
 saved.
 
+The pictures of the built-in **designs** of the presentation editor are not in DocumentUrls. The engine loads them from
+its own folder and the presentation names them `theme5/media/image1.jpg` (`common/Shapes/Serialize.js`,
+`IsThemeLoader`). `themePictures` in `src/media.ts` hands over those the engine has loaded, and the worker puts them
+where x2t looks for such names, below `m_sThemeDir`. Without them the saved file names pictures it does not hold
+(`e2e/slide-design-pictures.spec.ts`).
+
 x2t cannot deal with a BMP file as a picture: its WebAssembly build aborts on every one, and if it did read them,
 opening a file would shrink them: to 1200 pixels in a text document, to 2000 in a spreadsheet or presentation (core
 `OOXML/Binary/Presentation/imagemanager.cpp` `SaveImage` and `c_nMaxImageSize`; for a text document `imagemanager.h`
@@ -946,21 +952,52 @@ linked sound or film whose icon is an SVG, because x2t loses the link.
 
 ### Pictures the editor cannot show { #hidden-pictures }
 
-Two kinds of pictures in a .docx, .xlsx or .pptx do not get through x2t. It turns an **EMF or WMF** into an SVG
+Three kinds of pictures in a .docx, .xlsx or .pptx do not get through x2t. It turns an **EMF or WMF** into an SVG
 when opening, and whether it crashes at that depends on how its memory happens to be used, so on the single file
 (`OOXML/Binary/Presentation/imagemanager.cpp` `GenerateImageID`). A picture the file holds only as an **address**
 (Word's “Link to File”) makes x2t wait forever: it wants to download it (core v9.3.2, `WriteImage` in the same
-file). Nobody downloads it here either, because the other server would learn who opens the file, and when. Before
-x2t reads the file, the app puts a placeholder in the place of both, a grey box with a cross in the shape of the
-picture (`packages/ooxml/src/kept-pictures.ts`, called in `apps/web/src/editor/engine.ts`), and a notice says that
+file). Nobody downloads it here either, because the other server would learn who opens the file, and when. Of the
+**rare formats**, x2t loses PICT when saving and aborts on PSD, SVM, HEIC, JPEG XR and everything it does not know, so
+the document does not open. Before x2t reads the file, the app puts a placeholder in the place of each, a grey box with
+a cross in the shape of the picture if that is known (`packages/ooxml/src/kept-pictures.ts`), and a notice says that
 some pictures cannot be shown. Behind the end of the placeholder's PNG stands what it replaces
 (`packages/ooxml/src/placeholder.ts`). x2t copies a PNG as it is, so after saving, the app finds it in the file,
-also when the picture was copied, and puts back the EMF or WMF, byte by byte, or the reference. It takes only a
+also when the picture was copied, and puts back the original, byte by byte, or the reference. It takes only a
 picture that looks exactly like the placeholder for what it carries, so a prepared one cannot show something else
 in the editor than in the saved file. An address comes back only if it was in the opened file: a pasted picture
 must not bring one in, because Word would load it. So a linked picture copied into another document stays the grey
-box there. A PDF shows the grey box, too. Not covered: OpenDocument files, and files with more than 128 MB of EMF
-and WMF.
+box there. A PDF shows the grey box, too.
+
+x2t can read a **TIFF**, JPEG 2000, ICO or PCX, but saves a smaller JPEG or PNG instead, at most 1200 pixels wide. So
+x2t draws them first, in a small document of their own (`packages/ooxml/src/picture-previews.ts`). What it draws takes
+the picture's place in the editor, with a key behind its end, and saving puts the original back for it. If x2t fails
+at one of them, all of them in this file become grey boxes. A copy in another document stays the smaller picture, there and in a PDF without the key. A
+TGA has no mark to know it by and becomes a grey box.
+
+x2t also reads an Office file **inside** another one, such as a sheet in a letter, and writes it anew when saving. The
+app keeps the pictures in it the same way, one level deep (`packages/ooxml/src/embedded-files.ts`), always with grey
+boxes; they show only in the inner file's editor. A BMP is among them there. Not covered: OpenDocument and RTF files.
+Nor is what would take too much memory, each counted for itself and unpacked: more than 128 MB of EMF and WMF, of
+rare pictures, or of inner files with such pictures. When saving, up to 384 MB
+of inner files get their pictures back; in copies beyond that the grey boxes stay, with the pictures behind them. A
+TIFF whose list of pages never ends becomes a grey box, because x2t would follow it forever (`packages/ooxml/src/tiff-pages.ts`).
+
+`newKeeper` (`packages/ooxml/src/keeper.ts`, called in `apps/web/src/editor/engine.ts`) puts these steps together for
+an open document. A file with nothing of this kind goes to x2t byte by byte as it is.
+
+### Linked sheets, films and sounds { #linked-files }
+
+Of a film or sound that is only linked, x2t saves the last part of the address (`film.mp4`), and of a linked sheet it
+drops the address when opening. So before opening, the app appends a key where x2t and the engine keep it: to the
+film's address, and to the sheet's `ProgID` (`packages/ooxml/src/kept-sources.ts`). After saving, the address stands
+in place of the key, and the sheet is a link again; the engine writes every object as embedded. Nobody asks for the
+address. As with pictures, only an address from the opened file comes back, so a film copied into another
+presentation keeps only its file name, and no key (`e2e/pasted-objects.spec.ts`). Not covered: linked objects in a
+.xlsx, and linked objects without a preview picture, which x2t drops.
+
+PowerPoint knows a film by two references. Of the second one (`p14:media`) x2t writes only the relationship, to a file in
+the presentation that is not there, so it gets the address, too, or in another presentation
+the file name as a link.
 
 “Insert → Image…” inserts an image from the computer at the cursor (`insertImage`): the app stores it on the server,
 which answers with its name, and the image goes into DocumentUrls under this name with its server URL;
@@ -1519,8 +1556,12 @@ E2E specs run the real engine in Chromium:
 |---|---|
 | `e2e/word-picture.spec.ts`, `e2e/word-picture-input.spec.ts` | typing next to a selected picture, input methods and pasting there |
 | `e2e/word-roundtrip.spec.ts` | a .docx, opened and saved again, with content, images, comments and formatting |
-| `e2e/bmp-pictures.spec.ts` | BMP in all three editors: inserted, saved and opened in full size, refused if incomplete or too large; a format x2t does not know is refused |
+| `e2e/bmp-pictures.spec.ts` | BMP in all three editors: inserted, saved and opened in full size, refused if incomplete or too large; a file with a format x2t does not know opens and keeps it |
 | `e2e/metafile-pictures.spec.ts` | EMF and WMF: the file opens and holds them unchanged after saving several times, also copied into another document |
+| `e2e/rare-pictures.spec.ts` | TIFF, PICT and other rare formats: the file opens and holds them unchanged after saving, also in a sheet inside a document; a TIFF is shown |
+| `e2e/linked-objects.spec.ts` | linked sheets, films and sounds: nobody asks for the address, and it is still there after saving twice |
+| `e2e/pasted-objects.spec.ts` | a linked sheet or film pasted into another document leaves neither its address nor its key there |
+| `e2e/slide-design-pictures.spec.ts` | the built-in designs of presentations: their pictures are in the saved file, also when another person saves |
 | `e2e/linked-pictures.spec.ts` | pictures that are only an address: the file opens, nobody asks for the address, and it is still there after saving, copying and opening again |
 | `e2e/word-formatting.spec.ts`, `e2e/word-menus.spec.ts` | the text editor's toolbar and menus: formatting, lists, layout, headers, footnotes, breaks |
 | `e2e/pasted-pictures.spec.ts`, `e2e/prepared-clipboard.spec.ts`, `e2e/paste-in-progress.spec.ts`, `e2e/paste-late-lock.spec.ts`, `e2e/paste-interrupted.spec.ts` | pasting and dropping images in the text, presentation and spreadsheet editors, also from a clipboard nobody can trust, and what happens while the images are on their way |
