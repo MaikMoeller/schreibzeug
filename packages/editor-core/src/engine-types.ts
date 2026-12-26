@@ -16,6 +16,7 @@ import type { HyperlinkProps, LinkApi, SelectedObject } from "./links";
 import type { EngineHighlight, MarkingApi } from "./marking";
 import type { SendingRelay, SharedHistory } from "./own-changes";
 import type { MobileScrollDelegate, PaintLoop } from "./paint-loop";
+import type { JoiningDocument, JoinWindow } from "./paragraph-locks";
 import type { EditedWorkbook, SheetHistory } from "./refused-cell";
 import type { GlobalLock, StepHistory } from "./relay-lock";
 import type { DisplayModes, RevisionTypes } from "./review";
@@ -429,6 +430,7 @@ export interface WordEngineApi
      * need it.
      */
     m_oLogicDocument: MailMergeDocument &
+      JoiningDocument &
       LaidOutDocument &
       ChangingDocument &
       CommentDocument &
@@ -661,7 +663,8 @@ export interface WordWindow extends EngineWindow {
   };
   /** common/Scrolls/mobileTouchManagerBase.js: how a finger scrolls the pages (paint-loop.ts). */
   AscCommon: EngineWindow["AscCommon"] &
-    CommentWindow["AscCommon"] & {
+    CommentWindow["AscCommon"] &
+    JoinWindow["AscCommon"] & {
       CMobileDelegateEditor?: MobileScrollDelegate;
       ParaComment: CommentMarkConstructor;
     };
