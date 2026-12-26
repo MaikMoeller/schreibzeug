@@ -7,6 +7,9 @@ installers: the [releases](https://github.com/Speicherstadt/schreibzeug/releases
 
 ## Unreleased
 
+- **Saving a file again while unused bytes are cleaned up**: When the server removed unused bytes (every six
+  hours) just as the same bytes were uploaded or saved again, the new version could lose its content and
+  open with an error. The cleanup now leaves bytes that were stored again in the meantime.
 - **Commenting together**: when two people comment in the same paragraph of a text document at the same moment,
   its text no longer appears twice. The second comment waits briefly until the first one is in. Undoing a comment
   also leaves the text alone if someone else has commented, written or formatted there since.
