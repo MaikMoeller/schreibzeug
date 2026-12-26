@@ -24,7 +24,12 @@ import { textsOf } from "./engine-texts";
 import type { EngineWindow, WordEngineApi, WordEventArgs, WordWindow } from "./engine-types";
 import { stateEvents, toFontSize } from "./events";
 import { skipFontsForMeasuring } from "./fallback-fonts";
-import { createHeaderFooterCommands, type HeaderFooterCommands } from "./header-footer";
+import {
+  createHeaderFooterCommands,
+  type HeaderFooterCommands,
+  leaveHiddenHeaderFooter,
+  searchOnFromHiddenHeaderFooter,
+} from "./header-footer";
 import { holdInput } from "./held-input";
 import { createLayoutCommands, type LayoutCommands, readLineSpacing, readSection } from "./layout";
 import { createLinkCommands, type HyperlinkProps, type LinkCommands, readLink } from "./links";
@@ -266,6 +271,7 @@ const wordBinding: EditorBinding<
       dispatch({ type: "inTable", value: has(Table) });
       // word/api.js sync_HeadersAndFootersPropCallback: a header or footer is being edited.
       dispatch({ type: "inHeaderFooter", value: has(Header) });
+      if (has(Header)) leaveHiddenHeaderFooter(api);
       const link = objects.find((object) => object.asc_getObjectType() === Hyperlink);
       dispatch({ type: "link", value: link ? readLink(link.get_ObjectValue?.() as HyperlinkProps) : null });
     });
@@ -360,6 +366,7 @@ const wordBinding: EditorBinding<
     typeBehindPictures(api.WordControl.m_oLogicDocument, api);
     updateFieldsOnPages(api, api.WordControl.m_oLogicDocument);
     forgetSizesOnUndo(api.WordControl.m_oLogicDocument);
+    searchOnFromHiddenHeaderFooter(api);
     // Marks commented text and reports the comments at the cursor (asc_onShowComment), as web-apps
     // does with live commenting on; resolved comments stay unmarked.
     api.asc_showComments(false);

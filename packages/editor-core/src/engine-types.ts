@@ -448,7 +448,13 @@ export interface WordEngineApi
         IsTextSelectionUse(): boolean;
         /** Without `addToSelect` a selection ends and the cursor goes to its end. */
         MoveCursorRight(addToSelect: boolean, word: boolean): void;
-        SearchEngine: { Replace(...args: unknown[]): boolean };
+        SearchEngine: {
+          Replace(...args: unknown[]): boolean;
+          /** The paragraph of each match, and which match is the current one, -1 for none. */
+          Elements: Record<string, { Parent: { IsHdrFtr(): boolean } }>;
+          CurId: string | number;
+        };
+        SelectSearchElement(id: string | number): void;
         CollaborativeEditing: { Get_GlobalLock(): boolean };
         /** word/Editor/History.js: die Punkte bis `Index` gelten. */
         History: { Points: { Items: unknown[] }[]; Index: number };
@@ -568,6 +574,7 @@ export interface EngineWindow extends Window {
   /** The frame's own globals: objects made with them belong to the engine's realm. */
   JSON: JSON;
   URL: typeof URL;
+  XMLHttpRequest: typeof XMLHttpRequest;
   Blob: typeof Blob;
   HTMLElement: typeof HTMLElement;
   Asc: {

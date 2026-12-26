@@ -324,7 +324,8 @@ export const createFakeEngine = (): FakeEngine => {
             ...fakeCommentPlace,
             Get_MailMergedDocument: () => null,
             FieldsManager: { GetAllFieldsByType: () => [] },
-            SearchEngine: { Replace: () => true },
+            SearchEngine: { Replace: () => true, Elements: {}, CurId: -1 },
+            SelectSearchElement: record(calls, "SelectSearchElement"),
             Search: () => ({ Count: 0 }),
             CollaborativeEditing: { Get_GlobalLock: () => false, _PostUndo: () => {} },
             History: { Points: [], Index: -1 },
@@ -521,6 +522,7 @@ export const createFakeEngine = (): FakeEngine => {
         return url;
       },
     },
+    XMLHttpRequest,
     Blob: function FakeBlob(parts: Uint8Array[]) {
       return { bytes: parts[0] };
     },
